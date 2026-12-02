@@ -74,13 +74,13 @@ The in-app **Allow** button opens that screen.
 
 Turn **Protection** on in Anchor and accept the system VPN prompt. Android then shows a VPN icon. That is expected.
 
-This is a local `VpnService`, not a remote VPN. Anchor routes only its own DNS addresses (`10.1.10.1` and `fd00:1:10::1`). Ordinary lookups are answered on the phone, whether they arrive as IPv4 or IPv6, and whether they use UDP or TCP port 53:
+This is a local `VpnService`, not a remote VPN. The tunnel's own addresses are `10.1.10.2` and `fd00:1:10::2`. Android is told to resolve through `10.1.10.1` and `fd00:1:10::1`, and those are the only routes. The interface address and the DNS address are different because a packet sent to the tun's own address is delivered locally and never reaches Anchor. Ordinary lookups are answered on the phone, whether they arrive as IPv4 or IPv6, and whether they use UDP or TCP port 53:
 
 - A listed domain, including subdomains such as `m.reddit.com` and `old.reddit.com`, gets "no such name," so the site does not resolve. That lookup also opens the pause.
-- Every other lookup is forwarded to 1.1.1.1, then 8.8.8.8.
-- Other traffic is not sent through Anchor. If the filter stops, the phone uses its normal connection again. This is not a lockdown VPN, and it does not send your traffic to a server.
+- Every other lookup is forwarded to 1.1.1.1, then 8.8.8.8. If 1.1.1.1 times out or returns SERVFAIL or another unusable reply, Anchor asks 8.8.8.8.
+- Other traffic stays on the normal network. Both address families stay allowed, so IPv6 still uses that network when the tunnel has no IPv6 address. If the filter stops, the phone uses its normal connection again. This is a local filter, and it does not send your traffic to a server.
 
-If a phone rejects the IPv6 address, Anchor still answers IPv4. That fallback has not been tried on a device in this environment.
+If a phone rejects the IPv6 address, Anchor still answers IPv4, and IPv6 keeps using the normal network. That fallback has not been tried on a device in this environment. What still needs a phone: protection on, a site that is not on the list loads, a listed site shows the pause and does not load, WhatsApp still sends, and turning protection off restores browsing. Also check a network where 1.1.1.1 does not answer.
 
 Two honest limits:
 

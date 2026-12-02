@@ -28,9 +28,14 @@ import com.jimmyyung.anchor.domain.textToHost
 import com.jimmyyung.anchor.domain.InterventionGate
 import com.jimmyyung.anchor.vpn.DnsDecision
 import com.jimmyyung.anchor.vpn.decideDns
+import com.jimmyyung.anchor.vpn.anchorTunnelPlan
+import com.jimmyyung.anchor.vpn.chooseUpstreamAnswer
 import com.jimmyyung.anchor.vpn.dnsFlags
 import com.jimmyyung.anchor.vpn.dnsId
 import com.jimmyyung.anchor.vpn.dnsQuestionName
+import com.jimmyyung.anchor.vpn.pickResolvedAnswer
+import com.jimmyyung.anchor.vpn.udpAnswerNeedsTcp
+import com.jimmyyung.anchor.vpn.usableDnsAnswer
 import com.jimmyyung.anchor.vpn.internetChecksum
 import com.jimmyyung.anchor.vpn.ipv4HeaderChecksumOk
 import com.jimmyyung.anchor.vpn.ipv4UdpPacket
@@ -338,6 +343,61 @@ class AnchorLogicTest {
     }
 
     @Test
+    fun tunnelRoutesTheDnsSentinelAndNotTheInterfaceAddress() {
+        val plan = anchorTunnelPlan()
+        assertEquals("10.1.10.1", plan.ipv4.dnsAddress)
+        assertEquals("fd00:1:10::1", plan.ipv6.dnsAddress)
+        assertFalse(plan.ipv4.interfaceAddress == plan.ipv4.dnsAddress)
+        assertFalse(plan.ipv6.interfaceAddress == plan.ipv6.dnsAddress)
+        assertEquals(32, plan.ipv4.interfacePrefixLength)
+        assertEquals(32, plan.ipv4.routePrefixLength)
+        assertEquals(128, plan.ipv6.interfacePrefixLength)
+        assertEquals(128, plan.ipv6.routePrefixLength)
+        assertTrue(plan.allowIPv4)
+        assertTrue(plan.allowIPv6)
+        assertEquals(listOf("1.1.1.1", "8.8.8.8"), plan.upstream.map { it.address })
+        assertTrue(plan.upstream.all { it.timeoutMs in 1..3_000 })
+        assertTrue(plan.upstream.sumOf { it.timeoutMs } <= 4_000)
+        assertTrue(plan.dnsWorkers >= 8)
+    }
+
+    @Test
+    fun badUpstreamAnswerFallsThroughAndARealAnswerIsKept() {
+        val query = dnsQuery("news.example")
+        val refused = dnsResponse("news.example", 0x1234, 0x8185)
+        val servfail = dnsResponse("news.example", 0x1234, 0x8182)
+        val wrongId = dnsResponse("news.example", 0x9999, 0x8180)
+        val notAResponse = dnsResponse("news.example", 0x1234, 0x0100)
+        val otherName = dnsResponse("other.example", 0x1234, 0x8180)
+        val nxdomain = dnsResponse("news.example", 0x1234, 0x8183)
+        val ok = dnsResponse("news.example", 0x1234, 0x8180)
+        val truncated = dnsResponse("news.example", 0x1234, 0x8380)
+
+        assertFalse(usableDnsAnswer(query, refused))
+        assertFalse(usableDnsAnswer(query, servfail))
+        assertFalse(usableDnsAnswer(query, wrongId))
+        assertFalse(usableDnsAnswer(query, notAResponse))
+        assertFalse(usableDnsAnswer(query, otherName))
+        assertTrue(usableDnsAnswer(query, nxdomain))
+        assertTrue(usableDnsAnswer(query, ok))
+        assertTrue(usableDnsAnswer(query, truncated))
+        assertTrue(udpAnswerNeedsTcp(truncated))
+        assertFalse(udpAnswerNeedsTcp(ok))
+        assertTrue(udpAnswerNeedsTcp(ByteArray(1401)))
+
+        assertSameBytes(ok, chooseUpstreamAnswer(query, listOf(null, refused, ok)))
+        assertSameBytes(nxdomain, chooseUpstreamAnswer(query, listOf(servfail, nxdomain, ok)))
+        assertNull(chooseUpstreamAnswer(query, listOf(null, wrongId, notAResponse)))
+
+        assertSameBytes(ok, pickResolvedAnswer(query, ok, null))
+        assertSameBytes(ok, pickResolvedAnswer(query, truncated, ok))
+        assertSameBytes(truncated, pickResolvedAnswer(query, truncated, null))
+        assertSameBytes(ok, pickResolvedAnswer(query, null, ok))
+        assertSameBytes(ok, pickResolvedAnswer(query, servfail, ok))
+        assertNull(pickResolvedAnswer(query, null, servfail))
+    }
+
+    @Test
     fun bootAndRestoreDoNotPretendProtectionIsOn() {
         assertEquals(BootStart.Skip, bootStart(protectionEnabled = false, vpnPermissionGranted = true))
         assertEquals(BootStart.NeedsUser, bootStart(protectionEnabled = true, vpnPermissionGranted = false))
@@ -348,6 +408,19 @@ class AnchorLogicTest {
         assertFalse(shouldRestoreProtection(protectionEnabled = true, running = false, starting = false, alreadyTried = true))
         assertFalse(shouldRestoreProtection(protectionEnabled = false, running = false, starting = false, alreadyTried = false))
         assertTrue(com.jimmyyung.anchor.vpn.isBackgroundStartBlocked(IllegalStateException("blocked")))
+    }
+
+    private fun assertSameBytes(expected: ByteArray, actual: ByteArray?) {
+        assertTrue(actual != null && expected.contentEquals(actual))
+    }
+
+    private fun dnsResponse(name: String, id: Int, flags: Int): ByteArray {
+        val packet = dnsQuery(name)
+        packet[0] = (id ushr 8).toByte()
+        packet[1] = (id and 0xFF).toByte()
+        packet[2] = (flags ushr 8).toByte()
+        packet[3] = (flags and 0xFF).toByte()
+        return packet
     }
 
     private fun tcpPacket(seq: Long, ack: Long, flags: Int, payload: ByteArray): ByteArray {

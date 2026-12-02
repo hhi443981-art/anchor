@@ -6,6 +6,7 @@ import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.system.OsConstants
 import android.util.Log
 import com.jimmyyung.anchor.AnchorApp
 import com.jimmyyung.anchor.MainActivity
@@ -21,6 +22,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -29,8 +31,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
 /**
- * A local VPN that only routes its own DNS addresses.
- * Android sends ordinary DNS lookups there, and Anchor answers them on the phone.
+ * A local VPN that only routes its DNS sentinel addresses.
+ * The tun interface itself uses a different address. If those were the same, Android
+ * would deliver the lookups to the local stack and the read loop would never see them.
  * IPv4 and IPv6, on UDP and TCP port 53, are answered locally.
  * Listed domains, including subdomains, get NXDOMAIN and open the pause.
  * Other lookups are forwarded to 1.1.1.1, then 8.8.8.8.
@@ -100,7 +103,7 @@ class AnchorVpnService : VpnService() {
 
     private fun startLoop() {
         stopLoop()
-        val workers = Executors.newFixedThreadPool(3) { runnable ->
+        val workers = Executors.newFixedThreadPool(anchorTunnelPlan().dnsWorkers) { runnable ->
             Thread(runnable, "AnchorDns").apply { isDaemon = true }
         }
         pool = workers
@@ -157,7 +160,9 @@ class AnchorVpnService : VpnService() {
                     }
                     is DnsDecision.Resolve -> try {
                         workers.execute {
-                            val payload = resolveUpstream(decision.query) ?: return@execute
+                            val payload = resolveUpstream(decision.query)
+                                ?: dnsServfail(decision.query)
+                                ?: return@execute
                             if (payload.size > 1400) return@execute
                             val response = if (decision.clientIp.size == 16) {
                                 ipv6UdpPacket(
@@ -193,18 +198,23 @@ class AnchorVpnService : VpnService() {
     }
 
     private fun openTun(includeV6: Boolean): ParcelFileDescriptor? {
+        val plan = anchorTunnelPlan()
         val builder = Builder()
             .setSession("Anchor")
             .setMtu(1500)
             .setBlocking(true)
-            .addAddress(VPN_DNS_V4, 32)
-            .addDnsServer(VPN_DNS_V4)
-            .addRoute(VPN_DNS_V4, 32)
+        // A family that is never mentioned is blackholed, including on the IPv4-only retry.
+        if (plan.allowIPv4) builder.allowFamily(OsConstants.AF_INET)
+        if (plan.allowIPv6) builder.allowFamily(OsConstants.AF_INET6)
+        builder
+            .addAddress(plan.ipv4.interfaceAddress, plan.ipv4.interfacePrefixLength)
+            .addDnsServer(plan.ipv4.dnsAddress)
+            .addRoute(plan.ipv4.dnsAddress, plan.ipv4.routePrefixLength)
         if (includeV6) {
             try {
-                builder.addAddress(VPN_DNS_V6, 128)
-                builder.addDnsServer(VPN_DNS_V6)
-                builder.addRoute(VPN_DNS_V6, 128)
+                builder.addAddress(plan.ipv6.interfaceAddress, plan.ipv6.interfacePrefixLength)
+                builder.addDnsServer(plan.ipv6.dnsAddress)
+                builder.addRoute(plan.ipv6.dnsAddress, plan.ipv6.routePrefixLength)
             } catch (error: Exception) {
                 Log.w(TAG, "IPv6 DNS address was not added", error)
                 return null
@@ -259,63 +269,94 @@ class AnchorVpnService : VpnService() {
 
     private fun resolveUpstream(query: ByteArray): ByteArray? {
         val udp = resolveUdp(query)
-        if (udp != null && udp.size <= 1400 && dnsFlags(udp) and 0x0200 == 0) return udp
-        return resolveTcp(query) ?: udp
+        if (udp != null && !udpAnswerNeedsTcp(udp)) return udp
+        return pickResolvedAnswer(query, udp, resolveTcp(query))
     }
 
     private fun resolveUdp(query: ByteArray): ByteArray? {
-        for (server in UPSTREAM) {
-            try {
-                DatagramSocket().use { socket ->
-                    if (!protect(socket)) return@use
-                    socket.soTimeout = 2000
-                    val address = InetAddress.getByName(server)
-                    socket.send(DatagramPacket(query, query.size, address, 53))
-                    val buffer = ByteArray(4096)
-                    val incoming = DatagramPacket(buffer, buffer.size)
-                    socket.receive(incoming)
-                    if (incoming.length < 12) return@use
-                    return buffer.copyOf(incoming.length)
-                }
-            } catch (_: Exception) {
-                // Try the next resolver.
-            }
-        }
-        return null
+        return resolveWith(query) { server, timeoutMs -> exchangeUdp(server, query, timeoutMs) }
     }
 
     private fun resolveTcp(query: ByteArray): ByteArray? {
         if (query.size > 8000) return null
-        for (server in UPSTREAM) {
-            try {
-                Socket().use { socket ->
-                    if (!protect(socket)) return@use
-                    socket.soTimeout = 2000
-                    socket.connect(InetSocketAddress(server, 53), 2000)
-                    val out = socket.getOutputStream()
-                    out.write(byteArrayOf((query.size ushr 8).toByte(), (query.size and 0xFF).toByte()))
-                    out.write(query)
-                    out.flush()
-                    val input = socket.getInputStream()
-                    val hi = input.read()
-                    val lo = input.read()
-                    if (hi < 0 || lo < 0) return@use
-                    val size = (hi shl 8) or lo
-                    if (size < 12 || size > 8000) return@use
-                    val body = ByteArray(size)
-                    var read = 0
-                    while (read < size) {
-                        val n = input.read(body, read, size - read)
-                        if (n < 0) return@use
-                        read += n
-                    }
-                    return body
-                }
+        return resolveWith(query) { server, timeoutMs -> exchangeTcp(server, query, timeoutMs) }
+    }
+
+    /**
+     * Tries 1.1.1.1, then 8.8.8.8. A timeout, SERVFAIL, or any other unusable
+     * reply does not count, so a dead first resolver cannot hide a good answer.
+     * Each lookup has its own sockets, and several lookups run at once.
+     */
+    private fun resolveWith(query: ByteArray, exchange: (String, Int) -> ByteArray?): ByteArray? {
+        val received = ArrayList<ByteArray?>()
+        for (resolver in anchorTunnelPlan().upstream) {
+            val response = try {
+                exchange(resolver.address, resolver.timeoutMs)
             } catch (_: Exception) {
-                // Try the next resolver.
+                null
             }
+            if (response == null || !usableDnsAnswer(query, response)) {
+                Log.i(TAG, "No usable answer from ${resolver.address}")
+            }
+            received += response
+            val chosen = chooseUpstreamAnswer(query, received)
+            if (chosen != null) return chosen
         }
         return null
+    }
+
+    private fun exchangeUdp(server: String, query: ByteArray, timeoutMs: Int): ByteArray? {
+        val address = InetAddress.getByName(server)
+        openUdp(address).use { socket ->
+            // The upstream addresses are not VPN routes. protect() is defense in
+            // depth; a false result must not skip the only chance to forward.
+            if (!protect(socket)) Log.w(TAG, "protect() failed for $server")
+            socket.connect(InetSocketAddress(address, 53))
+            socket.soTimeout = timeoutMs
+            socket.send(DatagramPacket(query, query.size))
+            val buffer = ByteArray(4096)
+            val incoming = DatagramPacket(buffer, buffer.size)
+            socket.receive(incoming)
+            if (incoming.length < 12) return null
+            return buffer.copyOf(incoming.length)
+        }
+    }
+
+    private fun openUdp(address: InetAddress): DatagramSocket {
+        val wildcard = if (address is Inet4Address) {
+            InetAddress.getByAddress(byteArrayOf(0, 0, 0, 0))
+        } else {
+            InetAddress.getByAddress(ByteArray(16))
+        }
+        return DatagramSocket(InetSocketAddress(wildcard, 0))
+    }
+
+    private fun exchangeTcp(server: String, query: ByteArray, timeoutMs: Int): ByteArray? {
+        if (query.size > 8000) return null
+        val address = InetAddress.getByName(server)
+        Socket().use { socket ->
+            if (!protect(socket)) Log.w(TAG, "protect() failed for $server")
+            socket.soTimeout = timeoutMs
+            socket.connect(InetSocketAddress(address, 53), timeoutMs)
+            val out = socket.getOutputStream()
+            out.write(byteArrayOf((query.size ushr 8).toByte(), (query.size and 0xFF).toByte()))
+            out.write(query)
+            out.flush()
+            val input = socket.getInputStream()
+            val hi = input.read()
+            val lo = input.read()
+            if (hi < 0 || lo < 0) return null
+            val size = (hi shl 8) or lo
+            if (size < 12 || size > 8000) return null
+            val body = ByteArray(size)
+            var read = 0
+            while (read < size) {
+                val n = input.read(body, read, size - read)
+                if (n < 0) return null
+                read += n
+            }
+            return body
+        }
     }
 
     private fun send(packet: ByteArray) {
@@ -364,9 +405,6 @@ class AnchorVpnService : VpnService() {
 
     companion object {
         const val ACTION_STOP = "com.jimmyyung.anchor.STOP"
-        internal const val VPN_DNS_V4 = "10.1.10.1"
-        internal const val VPN_DNS_V6 = "fd00:1:10::1"
-        private val UPSTREAM = arrayOf("1.1.1.1", "8.8.8.8")
         private const val TAG = "Anchor"
     }
 }

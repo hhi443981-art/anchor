@@ -81,6 +81,48 @@ internal fun dnsServfail(query: ByteArray): ByteArray? {
     return response
 }
 
+/**
+ * A reply we can hand to the client. NOERROR and NXDOMAIN count.
+ * SERVFAIL, REFUSED, a mismatched id, or a packet that is not a response
+ * do not: 1.1.1.1 sometimes answers that way, and 8.8.8.8 should still be tried.
+ */
+internal fun usableDnsAnswer(query: ByteArray, response: ByteArray): Boolean {
+    if (query.size < 12 || response.size < 12 || response.size > 8192) return false
+    if (dnsId(query) != dnsId(response)) return false
+    val flags = dnsFlags(response)
+    if (flags and 0x8000 == 0) return false
+    val rcode = flags and 0x000F
+    if (rcode != 0 && rcode != 3) return false
+    val queryName = dnsQuestionName(query) ?: return false
+    val responseName = dnsQuestionName(response) ?: return false
+    return queryName == responseName
+}
+
+/** The first usable reply, so a bad answer from an earlier resolver is skipped. */
+internal fun chooseUpstreamAnswer(query: ByteArray, responses: List<ByteArray?>): ByteArray? {
+    for (response in responses) {
+        if (response != null && usableDnsAnswer(query, response)) return response
+    }
+    return null
+}
+
+/** A UDP reply that is too big for the tunnel, or marked truncated, needs TCP. */
+internal fun udpAnswerNeedsTcp(response: ByteArray): Boolean {
+    if (response.size > 1400) return true
+    return response.size >= 12 && dnsFlags(response) and 0x0200 != 0
+}
+
+/**
+ * Prefer a complete UDP answer. Otherwise use TCP. A truncated UDP answer is
+ * kept only when TCP did not produce one.
+ */
+internal fun pickResolvedAnswer(query: ByteArray, udp: ByteArray?, tcp: ByteArray?): ByteArray? {
+    if (udp != null && usableDnsAnswer(query, udp) && !udpAnswerNeedsTcp(udp)) return udp
+    if (tcp != null && usableDnsAnswer(query, tcp)) return tcp
+    if (udp != null && usableDnsAnswer(query, udp)) return udp
+    return null
+}
+
 private fun udpResponse(datagram: UdpDatagram, payload: ByteArray): ByteArray {
     return if (datagram.version == 6) {
         ipv6UdpPacket(
