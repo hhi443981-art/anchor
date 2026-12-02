@@ -160,7 +160,7 @@ class AnchorLogicTest {
         )
         assertTrue(normalizeHost("8.8.8.8") is HostParse.Rejected)
         assertTrue(normalizeHost("not a host") is HostParse.Rejected)
-        assertTrue(normalizeHost("com") is HostParse.Rejected)
+        assertTrue(normalizeHost("abc-") is HostParse.Rejected)
         assertTrue(hostMatches("www.reddit.com", "reddit.com"))
         assertTrue(hostMatches("old.reddit.com", "reddit.com"))
         assertFalse(hostMatches("notreddit.com", "reddit.com"))
@@ -172,6 +172,80 @@ class AnchorLogicTest {
         assertTrue(isNavigationHost("pixel.reddit.com", "reddit.com"))
         assertFalse(isNavigationHost("preview.redd.it", "reddit.com"))
         assertFalse(isNavigationHost("notreddit.com", "reddit.com"))
+    }
+
+    @Test
+    fun nameOnlyRuleCoversEveryEndingAndNotADifferentName() {
+        assertEquals("abc", (normalizeHost("ABC") as HostParse.Ok).host)
+        assertEquals("abc", (normalizeHost("abc") as HostParse.Ok).host)
+        assertEquals("abc", (normalizeHost("www.abc") as HostParse.Ok).host)
+        assertEquals("abc", (normalizeHost("*.abc") as HostParse.Ok).host)
+        assertEquals("abc.ws", (normalizeHost("https://www.abc.ws/path") as HostParse.Ok).host)
+        assertEquals("reddit.com", (normalizeHost("https://reddit.com/r/all") as HostParse.Ok).host)
+        val munich = (normalizeHost("münchen") as HostParse.Ok).host
+        assertEquals(IDN.toASCII("münchen"), munich)
+
+        listOf(
+            "abc.com",
+            "abc.ai",
+            "abc.ws",
+            "abc.co.uk",
+            "www.abc.com",
+            "m.abc.ws",
+            "old.abc.ai",
+            "a.b.abc.ws",
+            "abc.example.com",
+        ).forEach { host ->
+            assertTrue(host, hostMatches(host, "abc"))
+            assertTrue(host, isNavigationHost(host, "abc"))
+        }
+        listOf(
+            "abcdef.com",
+            "xyzabc.com",
+            "abc-def.com",
+            "something.abc",
+            "notabc.ws",
+            "www.abcdef.com",
+            "abc",
+        ).forEach { host ->
+            assertFalse(host, hostMatches(host, "abc"))
+        }
+        assertTrue(hostMatches("www.$munich.ws", munich))
+        assertFalse(hostMatches("something.$munich", munich))
+
+        assertTrue(hostMatches("www.reddit.com", "reddit.com"))
+        assertTrue(hostMatches("old.reddit.com", "reddit.com"))
+        assertFalse(hostMatches("reddit.ai", "reddit.com"))
+        assertFalse(hostMatches("reddit.ws", "reddit.com"))
+        assertFalse(hostMatches("abc.com", "abc.ws"))
+        assertTrue(hostMatches("www.abc.ws", "abc.ws"))
+        assertEquals("abc.ws", textToHost("https://abc.ws/x"))
+        assertEquals("m.abc.ws", textToHost("https://m.abc.ws/x"))
+        assertTrue(hostMatches(textToHost("https://m.abc.ws/x")!!, "abc"))
+        assertFalse(hostMatches(textToHost("https://abcdef.com/")!!, "abc"))
+        assertFalse(hostMatches(textToHost("https://something.abc/")!!, "abc"))
+        assertFalse(hostMatches(textToHost("https://abc-def.com/")!!, "abc"))
+        assertNull(textToHost("abc"))
+    }
+
+    @Test
+    fun nameOnlyRuleBlocksUnknownEndingsInDnsAndADomainRuleDoesNot() {
+        listOf("abc.com", "abc.ai", "abc.ws", "www.abc.com", "m.abc.ws", "abc.co.uk").forEach { name ->
+            val packet = packetFor(name)
+            val decision = decideDns(packet, packet.size, listOf("abc"))
+            assertTrue(name, decision is DnsDecision.Block)
+            val block = decision as DnsDecision.Block
+            assertTrue(block.announce)
+            assertEquals(name, block.queryName)
+        }
+        listOf("abcdef.com", "xyzabc.com", "abc-def.com", "something.abc", "notabc.ws").forEach { name ->
+            val packet = packetFor(name)
+            assertTrue(name, decideDns(packet, packet.size, listOf("abc")) is DnsDecision.Resolve)
+        }
+        val otherEnding = packetFor("reddit.ai")
+        assertTrue(decideDns(otherEnding, otherEnding.size, listOf("reddit.com")) is DnsDecision.Resolve)
+        val sameDomain = packetFor("old.reddit.com")
+        assertTrue(decideDns(sameDomain, sameDomain.size, listOf("reddit.com")) is DnsDecision.Block)
     }
 
     @Test

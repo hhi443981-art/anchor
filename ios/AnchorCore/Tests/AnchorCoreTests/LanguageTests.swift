@@ -34,8 +34,15 @@ final class LanguageTests: XCTestCase {
         XCTAssertEqual(Copy.dayOf(4, "quiet evenings"), text.dayOf(4, "quiet evenings"))
         XCTAssertEqual("You let it pass.", text.outcomeHeadline(.yes))
         XCTAssertEqual("Not yet. That is all right.", text.outcomeHeadline(.no))
-        XCTAssertEqual("Enter a domain, like example.com.", text.hostReject(.empty))
+        XCTAssertEqual("Enter a site name or a domain, like abc or example.com.", text.hostReject(.empty))
+        XCTAssertEqual("That doesn't look like a site name.", text.hostReject(.notADomain))
         XCTAssertEqual("Anchor watches domain names, not IP addresses.", text.hostReject(.ipAddress))
+        XCTAssertEqual("That name is too long.", text.hostReject(.needsDomain))
+        XCTAssertTrue(text.sitesIntro.contains("abc.ws"))
+        XCTAssertTrue(text.sitesIntro.contains("every ending"))
+        XCTAssertTrue(text.domainHint.contains("not reddit.ws"))
+        XCTAssertTrue(text.limitsBody.contains("abc.ws"))
+        XCTAssertTrue(text.blockerBody.contains("abc.ws"))
     }
 
     func testTraditionalChineseTranslatesThePauseWithoutOpeningTheSite() {
@@ -57,6 +64,11 @@ final class LanguageTests: XCTestCase {
         XCTAssertEqual("繁體中文", text.traditionalChineseName)
         XCTAssertEqual("語言", text.languageTitle)
         XCTAssertFalse(text.dayOf(4, "quiet evenings").contains("这"))
+        XCTAssertTrue(text.sitesIntro.contains("abc.ws"))
+        XCTAssertTrue(text.sitesIntro.contains("每一種結尾"))
+        XCTAssertTrue(text.domainHint.contains("不符合 reddit.ws"))
+        XCTAssertEqual("請輸入網站名稱或網域，例如 abc 或 example.com。", text.hostReject(.empty))
+        XCTAssertEqual("這個名稱太長了。", text.hostReject(.needsDomain))
     }
 
     func testJourneyRestartIsSeparateFromThePauseYes() {

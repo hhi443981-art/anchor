@@ -166,8 +166,8 @@ public struct AnchorCopy {
     public var protection: String { t("Protection", "保護") }
     public var protectionOnBody: String {
         t(
-            "Listed domains stay blocked in Safari, including subdomains. The pause is here in Anchor.",
-            "列出的網域在 Safari 保持封鎖，包含子網域。暫停在 Anchor 裡進行。"
+            "Listed sites stay blocked in Safari. A name covers every ending, and a domain covers that domain and its subdomains. The pause is here in Anchor.",
+            "列出的網站在 Safari 保持封鎖。名稱涵蓋每一種結尾，網域則涵蓋該網域和它的子網域。暫停在 Anchor 裡進行。"
         )
     }
     public var protectionOffBody: String {
@@ -179,8 +179,8 @@ public struct AnchorCopy {
     public var blockerTitle: String { t("Safari content blocker", "Safari 內容阻擋器") }
     public var blockerBody: String {
         t(
-            "Turn on Anchor in Settings → Safari → Extensions. This blocks listed sites in Safari. It does not block them in Chrome, Opera, or other browsers, and it does not block them in other apps. iOS does not let Anchor draw over Safari or read another browser’s address bar. Anchor does not use a VPN.",
-            "請到「設定 → Safari → 延伸功能」開啟 Anchor。這只在 Safari 封鎖列出的網站，不會在 Chrome、Opera 或其他瀏覽器，也不會在其他 App。iOS 不讓 Anchor 畫在 Safari 上面，也沒有辦法讀取其他瀏覽器的網址列。Anchor 不使用 VPN。"
+            "Turn on Anchor in Settings → Safari → Extensions. This blocks listed sites in Safari only. It does not block them in Chrome, Opera, or other browsers, and it does not block them in other apps. A name such as abc covers every ending, including abc.ws. A domain covers that domain and its subdomains only. iOS does not let Anchor draw over Safari or read another browser’s address bar. Anchor does not use a VPN.",
+            "請到「設定 → Safari → 延伸功能」開啟 Anchor。這只在 Safari 封鎖列出的網站，不會在 Chrome、Opera 或其他瀏覽器，也不會在其他 App。名稱 abc 會涵蓋每一種結尾，包括 abc.ws。完整網域只涵蓋該網域和它的子網域。iOS 不讓 Anchor 畫在 Safari 上面，也沒有辦法讀取其他瀏覽器的網址列。Anchor 不使用 VPN。"
         )
     }
     public var blockerOffBanner: String {
@@ -250,8 +250,8 @@ public struct AnchorCopy {
     public var limitsTitle: String { t("What iOS can do", "iOS 能做到的範圍") }
     public var limitsBody: String {
         t(
-            "While protection is on, the Safari content blocker blocks the domains you listed, including subdomains. You turn that blocker on in Settings → Safari → Extensions. It does not block Chrome, Opera, or other browsers, and it does not block other apps. iOS does not allow a pause drawn over Safari, and Anchor does not use a VPN. If iOS itself turns the content blocker off, the day is not reset. Installing this project on an iPhone needs a paid Apple Developer account. This is not an App Store submission.",
-            "保護開啟時，Safari 內容阻擋器會封鎖你列出的網域和子網域。請在「設定 → Safari → 延伸功能」開啟它。這不會封鎖 Chrome、Opera 或其他瀏覽器，也不會封鎖其他 App。iOS 不允許把暫停畫在 Safari 上面，Anchor 也不使用 VPN。如果 iOS 自己關閉內容阻擋器，天數不會重設。把這個專案裝到 iPhone 需要付費的 Apple Developer 帳號。這不是 App Store 上架。"
+            "While protection is on, the Safari content blocker blocks the sites you listed. A name with no ending, such as abc, covers every ending and its subdomains, including an unknown ending such as abc.ws. A full domain covers that domain and its subdomains only. You turn that blocker on in Settings → Safari → Extensions. It does not block Chrome, Opera, or other browsers, and it does not block other apps. iOS does not allow a pause drawn over Safari, and Anchor does not use a VPN. If iOS itself turns the content blocker off, the day is not reset. Installing this project on an iPhone needs a paid Apple Developer account. This is not an App Store submission.",
+            "保護開啟時，Safari 內容阻擋器會封鎖你列出的網站。沒有結尾的名稱，例如 abc，會涵蓋每一種結尾和子網域，包括 abc.ws 這類不常見的結尾。完整網域只涵蓋該網域和它的子網域。請在「設定 → Safari → 延伸功能」開啟它。這不會封鎖 Chrome、Opera 或其他瀏覽器，也不會封鎖其他 App。iOS 不允許把暫停畫在 Safari 上面，Anchor 也不使用 VPN。如果 iOS 自己關閉內容阻擋器，天數不會重設。把這個專案裝到 iPhone 需要付費的 Apple Developer 帳號。這不是 App Store 上架。"
         )
     }
     public var privacyTitle: String { t("On this iPhone", "在這支 iPhone 上") }
@@ -300,8 +300,8 @@ public struct AnchorCopy {
 
     public var sitesIntro: String {
         t(
-            "A domain, or a link you paste. Anchor keeps the domain. example.com also covers www.example.com.",
-            "一個網域，或你貼上的連結。Anchor 留下網域。example.com 也涵蓋 www.example.com。"
+            "A name or a domain, or a link you paste. A name such as abc blocks every ending, including abc.com, abc.ws, and www.abc.com. A domain such as reddit.com blocks that domain and its subdomains only.",
+            "可以是名稱或網域，也可以貼上連結。名稱 abc 會封鎖每一種結尾，包括 abc.com、abc.ws 和 www.abc.com。網域 reddit.com 只封鎖該網域和它的子網域。"
         )
     }
     public var noSitesYetAdd: String {
@@ -312,21 +312,26 @@ public struct AnchorCopy {
     public var editSite: String { t("Edit site", "編輯網站") }
     public func removeQuestion(_ host: String) -> String { t("Remove \(host)?", "要移除 \(host) 嗎？") }
     public var stopWatching: String { t("Anchor will stop watching it.", "Anchor 會停止留意它。") }
-    public var domain: String { t("Domain", "網域") }
-    public var domainExample: String { "example.com" }
-    public var domainHint: String { t("reddit.com also matches www.reddit.com.", "reddit.com 也會符合 www.reddit.com。") }
+    public var domain: String { t("Site", "網站") }
+    public var domainExample: String { "abc" }
+    public var domainHint: String {
+        t(
+            "abc matches abc.ws and www.abc.com. reddit.com matches www.reddit.com, not reddit.ws.",
+            "abc 符合 abc.ws 和 www.abc.com。reddit.com 符合 www.reddit.com，不符合 reddit.ws。"
+        )
+    }
     public var duplicateSite: String { t("That's already on the list.", "清單裡已經有這個了。") }
 
     public func hostReject(_ reason: HostReject) -> String {
         switch reason {
         case .empty:
-            return t("Enter a domain, like example.com.", "請輸入網域，例如 example.com。")
+            return t("Enter a site name or a domain, like abc or example.com.", "請輸入網站名稱或網域，例如 abc 或 example.com。")
         case .notADomain:
-            return t("That doesn't look like a domain.", "這看起來不像網域。")
+            return t("That doesn't look like a site name.", "這看起來不像網站名稱。")
         case .ipAddress:
             return t("Anchor watches domain names, not IP addresses.", "Anchor 留意的是網域名稱，不是 IP 位址。")
         case .needsDomain:
-            return t("Enter a full domain, like example.com.", "請輸入完整網域，例如 example.com。")
+            return t("That name is too long.", "這個名稱太長了。")
         }
     }
 
@@ -342,7 +347,7 @@ public struct AnchorCopy {
             tagline, onboardingBody, shownAs(""), goalRenameNote(""), languageTitle, languageBody,
             settingsDisclaimer, onboardingDisclaimer, resetBody("quiet evenings"),
             endJourneyTitle, endJourneyBody("quiet evenings"), endJourneyConfirm, endJourneyKeep,
-            sitesIntro, duplicateSite, hostReject(.empty), hostReject(.notADomain),
+            sitesIntro, domain, domainHint, duplicateSite, hostReject(.empty), hostReject(.notADomain),
             hostReject(.ipAddress), hostReject(.needsDomain),
             startDay1FromToday, keepMyDays, dayCountBody, limitsBody, privacyBody,
         ]

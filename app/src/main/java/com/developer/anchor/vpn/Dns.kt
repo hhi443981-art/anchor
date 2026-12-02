@@ -25,7 +25,8 @@ internal sealed class DnsDecision {
 /**
  * Decides what to do with one UDP DNS packet from the VPN interface.
  * IPv4 and IPv6 are both answered here. Listed domains, including subdomains,
- * get an NXDOMAIN answer and open the pause. Everything else is forwarded.
+ * and a name with no dot under any ending, get an NXDOMAIN answer and open the pause.
+ * Everything else is forwarded.
  */
 internal fun decideDns(packet: ByteArray, length: Int, rules: List<String>): DnsDecision {
     val datagram = parseUdp(packet, length) ?: return DnsDecision.Ignore

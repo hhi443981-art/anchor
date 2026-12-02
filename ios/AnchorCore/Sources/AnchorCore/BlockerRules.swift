@@ -38,7 +38,8 @@ public func contentBlockerJSON(protectionOn: Bool, sites: [String]) -> String {
     return text
 }
 
-/// A listed domain and its subdomains. `notexample.com` does not match `example.com`.
+/// A listed domain and its subdomains, or a name with no dot under every ending.
+/// `notexample.com` does not match `example.com`. `abcdef.com` does not match `abc`.
 public func urlFilters(forHost host: String) -> [String] {
     var filters = [urlFilter(forHost: host)]
     if let decoded = decodedUnicodeHost(host), decoded != host {
@@ -48,6 +49,13 @@ public func urlFilters(forHost host: String) -> [String] {
 }
 
 public func urlFilter(forHost host: String) -> String {
+    if !host.contains(".") {
+        // One exact label, then any ending. Subdomains may sit in front.
+        // No list of known TLDs: abc.ws and abc.co.uk are both endings.
+        // something.abc has no ending after the name, so it does not match.
+        let escaped = escapeRegex(host)
+        return "^https?://([^/?#:]*\\.)?" + escaped + "\\.[^/?#:]+([/?#:]|$)"
+    }
     let escaped = host.split(separator: ".").map { escapeRegex(String($0)) }.joined(separator: "\\.")
     return "^https?://([^/?#:]*\\.)?" + escaped + "([/?#:]|$)"
 }
