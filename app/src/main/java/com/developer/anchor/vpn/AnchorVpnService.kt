@@ -37,7 +37,7 @@ import java.util.concurrent.RejectedExecutionException
  * The tun interface itself uses a different address. If those were the same, Android
  * would deliver the lookups to the local stack and the read loop would never see them.
  * IPv4 and IPv6, on UDP and TCP port 53, are answered locally.
- * Listed domains, including subdomains, get NXDOMAIN and open the pause.
+ * Listed domains, including subdomains, and a name with no dot under any ending, get NXDOMAIN and open the pause.
  * Other lookups are forwarded to 1.1.1.1, then 8.8.8.8.
  * Traffic that is not DNS is not routed here, so the rest of the connection stays on the normal network.
  */

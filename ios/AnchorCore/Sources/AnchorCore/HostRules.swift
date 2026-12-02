@@ -15,8 +15,10 @@ public enum HostParse: Equatable {
 private let ipv4 = try! NSRegularExpression(pattern: #"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$"#)
 private let labelPattern = try! NSRegularExpression(pattern: #"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"#)
 
-/// Turns whatever the user typed or pasted into a lowercase ASCII domain.
-/// A leading www. is removed so the rule also covers the bare domain and its subdomains.
+/// Turns whatever the user typed or pasted into a lowercase ASCII rule.
+/// A leading www. is removed.
+/// A name with no dot, such as abc, is kept as that name.
+/// A domain, including one taken from a pasted link, is kept as that domain.
 public func normalizeHost(_ input: String) -> HostParse {
     var raw = input.trimmingCharacters(in: .whitespacesAndNewlines)
     if raw.isEmpty { return .rejected(.empty) }
@@ -50,7 +52,7 @@ public func normalizeHost(_ input: String) -> HostParse {
     } catch {
         return .rejected(.notADomain)
     }
-    if ascii.count > 253 || !ascii.contains(".") {
+    if ascii.count > 253 {
         return .rejected(.needsDomain)
     }
     let labels = ascii.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
@@ -64,7 +66,21 @@ public func hostMatches(queryName: String, rule: String) -> Bool {
     let query = queryName.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
     let blocked = rule.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
     if query.isEmpty || blocked.isEmpty { return false }
+    if !blocked.contains(".") {
+        return nameCovers(query: query, name: blocked)
+    }
     return query == blocked || query.hasSuffix("." + blocked)
+}
+
+/// A name with no dot covers that exact label under any ending, plus subdomains.
+/// There is no list of known endings, so abc.ws and abc.co.uk both count.
+/// abcdef.com, xyzabc.com, and abc-def.com do not.
+/// something.abc does not: the name is only the final label.
+private func nameCovers(query: String, name: String) -> Bool {
+    if name.isEmpty || name.contains(".") { return false }
+    let labels = query.split(separator: ".").map(String.init)
+    if labels.count < 2 { return false }
+    return labels.dropLast().contains(name)
 }
 
 public func isNavigationHost(queryName: String, rule: String) -> Bool {

@@ -89,6 +89,7 @@ Turn **Protection** on in Anchor and accept the system VPN prompt. Android then 
 This is a local `VpnService`, not a remote VPN. The tunnel's own addresses are `10.1.10.2` and `fd00:1:10::2`. Android is told to resolve through `10.1.10.1` and `fd00:1:10::1`, and those are the only routes. The interface address and the DNS address are different because a packet sent to the tun's own address is delivered locally and never reaches Anchor. Ordinary lookups are answered on the phone, whether they arrive as IPv4 or IPv6, and whether they use UDP or TCP port 53:
 
 - A listed domain, including subdomains such as `m.reddit.com` and `old.reddit.com`, gets "no such name," so the site does not resolve. That lookup also opens the pause.
+- A name with no ending, such as `abc`, gets the same answer for every ending and its subdomains (`abc.com`, `abc.ws`, `www.abc.com`, `m.abc.ws`). There is no list of known endings. `abcdef.com` and `something.abc` are not blocked by that name. `reddit.com` still does not cover `reddit.ai`.
 - Every other lookup is forwarded to 1.1.1.1, then 8.8.8.8. If 1.1.1.1 times out or returns SERVFAIL or another unusable reply, Anchor asks 8.8.8.8.
 - Other traffic stays on the normal network. Both address families stay allowed, so IPv6 still uses that network when the tunnel has no IPv6 address. If the filter stops, the phone uses its normal connection again. This is a local filter, and it does not send your traffic to a server.
 
@@ -169,7 +170,7 @@ No is unchanged.
 
 What Anchor can enforce from here:
 
-- While protection is on, ordinary DNS for a listed name, including subdomains, is answered on the phone with "no such name." That covers IPv4, IPv6, UDP, and TCP port 53.
+- While protection is on, ordinary DNS for a listed name, including subdomains, is answered on the phone with "no such name." A name with no ending is answered that way for every ending. That covers IPv4, IPv6, UDP, and TCP port 53.
 - Browser access tries to close the tab or navigate away, and opens the pause again if the address bar still shows the site.
 
 What still needs a phone, and what remains limited:
@@ -185,7 +186,7 @@ Turning protection off stops the DNS filter. The app asks first. Going ahead als
 
 - **Language.** English or 繁體中文. Saved on the phone, and used instead of only following the system language.
 - **Goal name.** Renaming does not move the day count.
-- **Sites.** Add, edit, or remove. A domain or a pasted link both work. `www.` is stored as the bare domain, so `reddit.com` also matches `www.reddit.com` and other subdomains. The list is saved on the device.
+- **Sites.** Add, edit, or remove. You can type a name with no ending, such as `abc`, or a domain, or paste a link. A leading `www.` is removed before saving. A name blocks that exact name under every ending. Anchor does not keep a list of known endings, so this includes `abc.com`, `abc.ai`, `abc.ws`, `abc.co.uk`, and any other or future ending, plus subdomains such as `www.abc.com` and `m.abc.ws`. It does not block a longer or different name (`abcdef.com`, `xyzabc.com`, `abc-def.com`). It does not block a host that uses the name only as the ending (`something.abc`). A full domain such as `reddit.com` still blocks that domain and its subdomains only, not `reddit.ai` or `reddit.ws`. A pasted link is stored as its domain, so it follows the domain rule. The list is saved on the device.
 - **Puzzle.** On or off. On by default.
 - **Start day 1 from today.** Moves the count back to day 1 after you confirm. It does not turn protection off. Turning protection off on the home screen asks first, and going ahead uses this same reset.
 - **Updates.** Checks the public GitHub releases for a newer version. Nothing is installed unless you choose it.
@@ -235,7 +236,7 @@ Turn protection on in Anchor, then turn the extension on yourself:
 
 **Settings → Safari → Extensions → Anchor.**
 
-While protection is on, listed domains and their subdomains are blocked in Safari. `www.` is stored as the bare domain, so `reddit.com` also matches `www.reddit.com`, `m.reddit.com`, and `old.reddit.com`. A different name, such as `preview.redd.it`, does not match. Rules are generated on the iPhone from the local list. They are not sent to a server.
+While protection is on, listed sites are blocked in Safari. A name with no ending, such as `abc`, blocks that name under every ending, including uncommon and unknown ones such as `abc.ws`, and subdomains such as `www.abc.com` and `m.abc.ws`. Anchor does not keep a list of known endings. `abcdef.com`, `xyzabc.com`, `abc-def.com`, and `something.abc` do not match that name. A full domain still blocks only that domain and its subdomains: `reddit.com` matches `www.reddit.com`, `m.reddit.com`, and `old.reddit.com`, and does not match `reddit.ai` or `preview.redd.it`. A leading `www.` is removed before saving. Rules are generated on the iPhone from the local list. They are not sent to a server.
 
 After you confirm turning protection off, the blocker allows those sites again and today becomes day 1. Cancel leaves protection on, leaves the day unchanged, and listed sites stay blocked. That question is **Start this journey again?** It is not the pause **Yes**.
 

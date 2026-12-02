@@ -127,8 +127,8 @@ class UiText(val language: AppLanguage) {
 
     val protection get() = t("Protection", "保護")
     val protectionOnBody get() = t(
-        "Anchor can step in, and listed names do not resolve through the phone's DNS.",
-        "Anchor 可以介入，你列出的名稱不會經由手機的 DNS 解析。",
+        "Anchor can step in. A listed name does not resolve under any ending, and a listed domain does not resolve for that domain or its subdomains.",
+        "Anchor 可以介入。列出的名稱在任何結尾下都不會解析，列出的網域也不會在該網域或它的子網域下解析。",
     )
     val protectionOffBody get() = t(
         "Protection is off. Listed sites open as usual.",
@@ -341,8 +341,8 @@ class UiText(val language: AppLanguage) {
     )
 
     val sitesIntro get() = t(
-        "A domain, or a link you paste. Anchor keeps the domain. example.com also covers www.example.com.",
-        "一個網域，或你貼上的連結。Anchor 留下網域。example.com 也涵蓋 www.example.com。",
+        "A name or a domain, or a link you paste. A name such as abc blocks every ending, including abc.com, abc.ws, and www.abc.com. A domain such as reddit.com blocks that domain and its subdomains only.",
+        "可以是名稱或網域，也可以貼上連結。名稱 abc 會封鎖每一種結尾，包括 abc.com、abc.ws 和 www.abc.com。網域 reddit.com 只封鎖該網域和它的子網域。",
     )
     val noSitesYetAdd get() = t(
         "No sites yet. Add one you want Anchor to notice.",
@@ -355,22 +355,25 @@ class UiText(val language: AppLanguage) {
 
     fun removeQuestion(host: String) = t("Remove $host?", "要移除 $host 嗎？")
     val stopWatching get() = t("Anchor will stop watching it.", "Anchor 會停止留意它。")
-    val domain get() = t("Domain", "網域")
-    val domainExample get() = "example.com"
+    val domain get() = t("Site", "網站")
+    val domainExample get() = "abc"
     val domainHint get() = t(
-        "reddit.com also matches www.reddit.com.",
-        "reddit.com 也會符合 www.reddit.com。",
+        "abc matches abc.ws and www.abc.com. reddit.com matches www.reddit.com, not reddit.ws.",
+        "abc 符合 abc.ws 和 www.abc.com。reddit.com 符合 www.reddit.com，不符合 reddit.ws。",
     )
     val duplicateSite get() = t("That's already on the list.", "清單裡已經有這個了。")
 
     fun hostReject(reason: HostReject) = when (reason) {
-        HostReject.Empty -> t("Enter a domain, like example.com.", "請輸入網域，例如 example.com。")
-        HostReject.NotADomain -> t("That doesn't look like a domain.", "這看起來不像網域。")
+        HostReject.Empty -> t(
+            "Enter a site name or a domain, like abc or example.com.",
+            "請輸入網站名稱或網域，例如 abc 或 example.com。",
+        )
+        HostReject.NotADomain -> t("That doesn't look like a site name.", "這看起來不像網站名稱。")
         HostReject.IpAddress -> t(
             "Anchor watches domain names, not IP addresses.",
             "Anchor 留意的是網域名稱，不是 IP 位址。",
         )
-        HostReject.NeedsDomain -> t("Enter a full domain, like example.com.", "請輸入完整網域，例如 example.com。")
+        HostReject.NeedsDomain -> t("That name is too long.", "這個名稱太長了。")
     }
 
     val protectionChannel get() = t("Protection", "保護")
@@ -412,7 +415,7 @@ class UiText(val language: AppLanguage) {
         tagline, onboardingBody, shownAs(""), goalRenameNote(""), languageTitle, languageBody,
         settingsDisclaimer, onboardingDisclaimer, resetBody("quiet evenings"),
         endJourneyTitle, endJourneyBody("quiet evenings"), endJourneyConfirm, endJourneyKeep,
-        sitesIntro, duplicateSite, hostReject(HostReject.Empty), hostReject(HostReject.NotADomain),
+        sitesIntro, domain, domainHint, duplicateSite, hostReject(HostReject.Empty), hostReject(HostReject.NotADomain),
         hostReject(HostReject.IpAddress), hostReject(HostReject.NeedsDomain),
         protectionNotificationTitle, protectionNotificationText,
         interventionNotificationText("example.com"), restartNotificationTitle, restartNotificationText,

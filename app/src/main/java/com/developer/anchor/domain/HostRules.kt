@@ -19,8 +19,10 @@ private val ipv4 = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""")
 private val label = Regex("""^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$""")
 
 /**
- * Turns whatever the user typed or pasted into a lowercase domain.
- * A leading www. is removed so the rule also covers the bare domain and its subdomains.
+ * Turns whatever the user typed or pasted into a lowercase rule.
+ * A leading www. is removed.
+ * A name with no dot, such as abc, is kept as that name.
+ * A domain, including one taken from a pasted link, is kept as that domain.
  */
 fun normalizeHost(input: String): HostParse {
     var raw = input.trim()
@@ -44,7 +46,7 @@ fun normalizeHost(input: String): HostParse {
     } catch (_: IllegalArgumentException) {
         return HostParse.Rejected(HostReject.NotADomain)
     }
-    if (ascii.length > 253 || !ascii.contains('.')) {
+    if (ascii.length > 253) {
         return HostParse.Rejected(HostReject.NeedsDomain)
     }
     val labels = ascii.split('.')
@@ -58,13 +60,31 @@ fun hostMatches(queryName: String, rule: String): Boolean {
     val query = queryName.trim('.').lowercase()
     val blocked = rule.trim('.').lowercase()
     if (query.isEmpty() || blocked.isEmpty()) return false
+    if (!blocked.contains('.')) {
+        return nameCovers(query, blocked)
+    }
     return query == blocked || query.endsWith(".$blocked")
 }
 
 /**
+ * A name with no dot covers that exact label under any ending, plus subdomains.
+ * There is no list of known endings, so abc.ws and abc.co.uk both count.
+ * abcdef.com, xyzabc.com, and abc-def.com do not.
+ * something.abc does not: the name is only the final label.
+ */
+private fun nameCovers(query: String, name: String): Boolean {
+    if (name.isEmpty() || name.contains('.')) return false
+    val labels = query.split('.')
+    if (labels.size < 2) return false
+    return labels.dropLast(1).any { it == name }
+}
+
+/**
  * A lookup that should open the pause.
- * The listed domain and every subdomain of it count, including www, m, and old.
+ * A domain rule counts that domain and every subdomain, including www, m, and old.
+ * A name with no dot counts that name under any ending, and subdomains of it.
  * A different name, such as preview.redd.it for a reddit.com rule, does not.
+ * something.abc does not count for a name rule of abc.
  */
 fun isNavigationHost(queryName: String, rule: String): Boolean = hostMatches(queryName, rule)
 

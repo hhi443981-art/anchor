@@ -50,10 +50,15 @@ class LanguageTest {
         assertEquals(giveUpOutcome(GiveUpChoice.No).headline, text.outcomeHeadline(GiveUpChoice.No))
         assertEquals("You let it pass.", text.outcomeHeadline(GiveUpChoice.Yes))
         assertEquals("Not yet. That is all right.", text.outcomeHeadline(GiveUpChoice.No))
-        assertEquals("Enter a domain, like example.com.", text.hostReject(HostReject.Empty))
-        assertEquals("That doesn't look like a domain.", text.hostReject(HostReject.NotADomain))
+        assertEquals("Enter a site name or a domain, like abc or example.com.", text.hostReject(HostReject.Empty))
+        assertEquals("That doesn't look like a site name.", text.hostReject(HostReject.NotADomain))
         assertEquals("Anchor watches domain names, not IP addresses.", text.hostReject(HostReject.IpAddress))
-        assertEquals("Enter a full domain, like example.com.", text.hostReject(HostReject.NeedsDomain))
+        assertEquals("That name is too long.", text.hostReject(HostReject.NeedsDomain))
+        assertTrue(text.sitesIntro.contains("abc.ws"))
+        assertTrue(text.sitesIntro.contains("every ending"))
+        assertTrue(text.sitesIntro.contains("subdomains only"))
+        assertTrue(text.domainHint.contains("abc.ws"))
+        assertTrue(text.domainHint.contains("not reddit.ws"))
         assertEquals("The system turned the DNS filter off.", text.vpnNotice(VpnNotice.REVOKED))
         assertEquals("Anchor does not have VPN permission yet.", text.vpnNotice(VpnNotice.PERMISSION))
         assertEquals(
@@ -84,6 +89,11 @@ class LanguageTest {
         assertEquals("English", text.englishName)
         assertEquals("繁體中文", text.traditionalChineseName)
         assertEquals("語言", text.languageTitle)
+        assertTrue(text.sitesIntro.contains("abc.ws"))
+        assertTrue(text.sitesIntro.contains("每一種結尾"))
+        assertTrue(text.domainHint.contains("不符合 reddit.ws"))
+        assertEquals("請輸入網站名稱或網域，例如 abc 或 example.com。", text.hostReject(HostReject.Empty))
+        assertEquals("這個名稱太長了。", text.hostReject(HostReject.NeedsDomain))
     }
 
     @Test

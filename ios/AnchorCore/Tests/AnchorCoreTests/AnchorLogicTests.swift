@@ -57,13 +57,49 @@ final class AnchorLogicTests: XCTestCase {
         XCTAssertEqual("xn--mnchen-3ya.de", munich)
         XCTAssertEqual(HostParse.rejected(.ipAddress), normalizeHost("8.8.8.8"))
         XCTAssertEqual(HostParse.rejected(.notADomain), normalizeHost("not a host"))
-        XCTAssertEqual(HostParse.rejected(.needsDomain), normalizeHost("com"))
+        XCTAssertEqual(HostParse.rejected(.notADomain), normalizeHost("abc-"))
         XCTAssertTrue(hostMatches(queryName: "www.reddit.com", rule: "reddit.com"))
         XCTAssertTrue(hostMatches(queryName: "old.reddit.com", rule: "reddit.com"))
         XCTAssertFalse(hostMatches(queryName: "notreddit.com", rule: "reddit.com"))
         XCTAssertFalse(hostMatches(queryName: "reddit.com.evil.com", rule: "reddit.com"))
         XCTAssertTrue(isNavigationHost(queryName: "m.reddit.com", rule: "reddit.com"))
         XCTAssertFalse(isNavigationHost(queryName: "preview.redd.it", rule: "reddit.com"))
+    }
+
+    func testNameOnlyRuleCoversEveryEndingAndNotADifferentName() {
+        guard case let .ok(abc) = normalizeHost("ABC") else { return XCTFail("expected a name") }
+        XCTAssertEqual("abc", abc)
+        guard case let .ok(bare) = normalizeHost("abc") else { return XCTFail("expected a name") }
+        XCTAssertEqual("abc", bare)
+        guard case let .ok(www) = normalizeHost("www.abc") else { return XCTFail("expected a name") }
+        XCTAssertEqual("abc", www)
+        guard case let .ok(pasted) = normalizeHost("https://www.abc.ws/path") else { return XCTFail("expected a domain") }
+        XCTAssertEqual("abc.ws", pasted)
+        guard case let .ok(munich) = normalizeHost("münchen") else { return XCTFail("expected a name") }
+        XCTAssertEqual("xn--mnchen-3ya", munich)
+
+        for host in [
+            "abc.com", "abc.ai", "abc.ws", "abc.co.uk", "www.abc.com", "m.abc.ws",
+            "old.abc.ai", "a.b.abc.ws", "abc.example.com",
+        ] {
+            XCTAssertTrue(hostMatches(queryName: host, rule: "abc"), host)
+            XCTAssertTrue(isNavigationHost(queryName: host, rule: "abc"), host)
+        }
+        for host in [
+            "abcdef.com", "xyzabc.com", "abc-def.com", "something.abc", "notabc.ws",
+            "www.abcdef.com", "abc",
+        ] {
+            XCTAssertFalse(hostMatches(queryName: host, rule: "abc"), host)
+        }
+        XCTAssertTrue(hostMatches(queryName: "www.\(munich).ws", rule: munich))
+        XCTAssertFalse(hostMatches(queryName: "something.\(munich)", rule: munich))
+        XCTAssertFalse(hostMatches(queryName: "reddit.ai", rule: "reddit.com"))
+        XCTAssertFalse(hostMatches(queryName: "reddit.ws", rule: "reddit.com"))
+        XCTAssertTrue(hostMatches(queryName: "old.reddit.com", rule: "reddit.com"))
+        XCTAssertFalse(hostMatches(queryName: "abc.com", rule: "abc.ws"))
+        XCTAssertTrue(hostMatches(queryName: "www.abc.ws", rule: "abc.ws"))
+        guard case let .saved(added) = addSite(raw: "ABC", to: []) else { return XCTFail("expected a save") }
+        XCTAssertEqual(["abc"], added)
     }
 
     func testSiteListKeepsOrderAndDropsBlanks() {

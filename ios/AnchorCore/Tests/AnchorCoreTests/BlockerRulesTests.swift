@@ -32,9 +32,54 @@ final class BlockerRulesTests: XCTestCase {
             "https://preview.redd.it/x",
             "https://example.com/",
             "https://evil.com/?q=reddit.com",
+            "https://reddit.ai/",
+            "https://reddit.ws/",
         ] {
             XCTAssertFalse(urlFilterMatches(filter, url: url), url)
         }
+    }
+
+    func testNameOnlyRuleBlocksEveryEndingIncludingUnknownOnes() {
+        let rules = contentBlockerRules(protectionOn: true, sites: ["abc"])
+        XCTAssertEqual(1, rules.count)
+        XCTAssertEqual("^https?://([^/?#:]*\\.)?abc\\.[^/?#:]+([/?#:]|$)", rules[0].urlFilter)
+        XCTAssertFalse(rules[0].urlFilter.contains("com|"))
+        let filter = rules[0].urlFilter
+        for url in [
+            "https://abc.com",
+            "https://abc.com/",
+            "https://abc.ai/path",
+            "https://abc.ws",
+            "https://abc.co.uk/x",
+            "https://www.abc.com/x",
+            "https://m.abc.ws/top",
+            "http://old.abc.example/a",
+            "https://ABC.WS/x",
+            "https://abc.com:443/",
+            "https://a.b.abc.ws/z",
+            "https://www.abc.co.uk/",
+        ] {
+            XCTAssertTrue(urlFilterMatches(filter, url: url), url)
+        }
+        for url in [
+            "https://abcdef.com/",
+            "https://xyzabc.com/",
+            "https://abc-def.com/",
+            "https://something.abc/",
+            "https://something.abc",
+            "https://notabc.ws/",
+            "https://example.com/abc.ws",
+            "https://evil.com/?q=abc.com",
+            "https://www.abcdef.com/",
+            "https://example.co.uk/",
+        ] {
+            XCTAssertFalse(urlFilterMatches(filter, url: url), url)
+        }
+
+        let domain = contentBlockerRules(protectionOn: true, sites: ["reddit.com"])[0].urlFilter
+        XCTAssertFalse(urlFilterMatches(domain, url: "https://reddit.ai/"))
+        XCTAssertFalse(urlFilterMatches(domain, url: "https://reddit.ws/"))
+        XCTAssertTrue(urlFilterMatches(domain, url: "https://www.reddit.com/"))
     }
 
     func testPunycodeHostIsBlockedInAsciiAndUnicodeForm() {
