@@ -12,3 +12,8 @@ captures/
 *.aab
 output-metadata.json
 .DS_Store
+ios/.build/
+ios/AnchorCore/.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate

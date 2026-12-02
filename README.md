@@ -4,6 +4,8 @@
 
 Anchor is a personal habit-support app. You keep a list of websites that tend to pull you in. When you reach one of them, Anchor comes forward with a short, calm pause.
 
+On Android, that pause can come forward over the browser. On iPhone, Safari blocks the listed sites, and the pause stays inside Anchor. See [iPhone (iOS)](#iphone-ios).
+
 Anchor is not a medical device and it does not provide treatment.
 
 The list, the goal, and the day count stay on the phone. Anchor does not upload them.
@@ -121,7 +123,7 @@ Day 1 is the calendar day you name the goal, in the phone's time zone. The next 
 
 A pause does not change it. Yes does not change it. Letting it pass does not change it. Going back does not change it. No does not change it.
 
-Turning protection off asks first. The question is about letting this journey go and starting again. It is separate from the pause. If you keep protection on, the day does not change and listed sites stay blocked. If you go ahead, today becomes day 1, the same reset as **Settings → Start day 1 from today**, and protection turns off. If Android itself turns the filter off, the day stays where it is. The restart happens when you confirm it in Anchor.
+Turning protection off asks first. The question is about letting this journey go and starting again. It is separate from the pause. If you keep protection on, the day does not change and listed sites stay blocked. If you go ahead, today becomes day 1, the same reset as **Settings → Start day 1 from today**, and protection turns off. If Android itself turns the filter off, the day stays where it is. On iPhone, if iOS itself turns the Safari content blocker off, the day stays where it is too. The restart happens when you confirm it in Anchor.
 
 **Settings → Start day 1 from today** still asks before it resets. It does not turn protection off by itself. The days already counted are not described as a failure.
 
@@ -136,7 +138,7 @@ Turning protection off asks first. The question is about letting this journey go
 7. If the puzzle is on (it is on by default), tap the numbers from 1 to 9. Then the choice. Turn the puzzle off in Settings if you do not want it.
 8. **Are you ready to give up?** That means: are you ready to give up this urge and leave the site closed. Yes and No are the same size. Yes does not open the site. It asks once more, **This feeling will peak and pass. Keep the site closed?** **Let it pass** continues. **Go back** returns to this question. No goes straight to its outcome.
 
-**Practice the pause** on the home screen walks the same steps without blocking a site and without counting it.
+**Practice the pause** on the home screen walks the same steps without blocking a site and without counting it. On iPhone this is the pause: iOS does not let Anchor draw it over Safari.
 
 You can move back through the steps. You are not locked in.
 
@@ -204,8 +206,57 @@ For that check to find a version, publish a GitHub Release on that repository an
 
 Anchor only downloads an APK from that repository's release address. It does not install a file from another address.
 
+## iPhone (iOS)
+
+The iPhone app is the Xcode project `ios/Anchor.xcodeproj`. It is SwiftUI. The bundle identifier is `com.developer.anchor`. The Safari content blocker extension is `com.developer.anchor.ContentBlocker`. The deployment target in the project is iOS 16.0.
+
+This is not an App Store submission. The iPhone app does not download or install a build from GitHub. Open it in Xcode. A paid Apple Developer account is required to install it on a physical iPhone. TestFlight or the App Store can come later, if you choose them. This repository does not submit the app.
+
+### Open it in Xcode
+
+1. On a Mac, install Xcode 15 or newer.
+2. Open `ios/Anchor.xcodeproj`.
+3. Select the **Anchor** scheme and your iPhone, or a simulator.
+4. Choose your development team for both the **Anchor** app and the **AnchorContentBlocker** extension. Both use the app group `group.com.developer.anchor`.
+5. Run.
+
+The shared rules (day count, host matching, turning protection off, the pause Yes/No confirmation, content-blocker rules, and language) live in `ios/AnchorCore` and have unit tests:
+
+```bash
+cd ios/AnchorCore
+swift test
+```
+
+The environment that added this project did not have `xcodebuild`, so the app and the extension were not compiled there. A Mac with Xcode is required to compile, try the screens, and install on a phone.
+
+### Enable the Safari content blocker
+
+Turn protection on in Anchor, then turn the extension on yourself:
+
+**Settings → Safari → Extensions → Anchor.**
+
+While protection is on, listed domains and their subdomains are blocked in Safari. `www.` is stored as the bare domain, so `reddit.com` also matches `www.reddit.com`, `m.reddit.com`, and `old.reddit.com`. A different name, such as `preview.redd.it`, does not match. Rules are generated on the iPhone from the local list. They are not sent to a server.
+
+After you confirm turning protection off, the blocker allows those sites again and today becomes day 1. Cancel leaves protection on, leaves the day unchanged, and listed sites stay blocked. That question is **Start this journey again?** It is not the pause **Yes**.
+
+If iOS itself turns the content blocker off, Anchor does not reset the day.
+
+### What iOS cannot do
+
+- iOS does not allow Anchor to draw over Safari or any other app. There is no system-wide overlay pause.
+- There is no accessibility service that can read Chrome, Opera, or another browser's address bar. The pause is a screen inside Anchor. **Practice the pause** walks the same steps and does not count them as a site visit.
+- The content blocker works in Safari only. It does not block Chrome, Opera, or other browsers, and it does not block other apps.
+- Anchor does not add a VPN on iPhone. The Android local `VpnService` stays on Android. A phone that already uses a VPN is left alone.
+- There is no in-app GitHub install path on iOS.
+
+Settings on iPhone are the language (English or 繁體中文), the goal name (renaming does not move the day), the site list, the puzzle (on by default), **Start day 1 from today** (it asks first and does not turn protection off), and this explanation of the limits.
+
 ## Privacy
 
-The site list and the goal stay in app storage. Android backup is off. The DNS filter forwards lookups that are not on your list to 1.1.1.1 or 8.8.8.8 so the rest of the phone keeps working. Listed names are answered on the phone and are not forwarded.
+The site list, the goal, the day count, the language, and the settings stay on the phone. Anchor does not upload them. There is no account, no ad, and no analytics.
+
+On Android, backup is off. The DNS filter forwards lookups that are not on your list to 1.1.1.1 or 8.8.8.8 so the rest of the phone keeps working. Listed names are answered on the phone and are not forwarded. Settings can check the public GitHub releases. That check does not use a token.
+
+On iPhone, the same information is stored in app files that are marked to stay out of iCloud backup. Uninstalling deletes them. The iPhone app does not check for updates and does not forward DNS. Content-blocker rules are generated on the device from the list.
 
 [Privacy policy](PRIVACY.md)
