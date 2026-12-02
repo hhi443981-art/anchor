@@ -1,5 +1,7 @@
 # Anchor
 
+[English](README.md) | [繁體中文](README.zh-Hant.md)
+
 Anchor is a personal habit-support app. You keep a list of websites that tend to pull you in. When you reach one of them, Anchor comes forward with a short, calm pause.
 
 Anchor is not a medical device and it does not provide treatment.
@@ -205,3 +207,5 @@ Anchor only downloads an APK from that repository's release address. It does not
 ## Privacy
 
 The site list and the goal stay in app storage. Android backup is off. The DNS filter forwards lookups that are not on your list to 1.1.1.1 or 8.8.8.8 so the rest of the phone keeps working. Listed names are answered on the phone and are not forwarded.
+
+[Privacy policy](PRIVACY.md)
