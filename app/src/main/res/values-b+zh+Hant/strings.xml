@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Anchor</string>
+    <string name="accessibility_service_description">Anchor 會讀取瀏覽器的網址列，以便在你前往自己選過的網站時打開一段暫停。它可以關閉該分頁或離開該頁。它不會讀取頁面內容，也不會把你做的事傳送到任何地方。</string>
+    <string name="protection_channel">保護</string>
+    <string name="protection_channel_desc">在 Anchor 過濾你選的網站時顯示。</string>
+    <string name="intervention_channel">暫停</string>
+    <string name="intervention_channel_desc">當你前往清單上的網站時出現。</string>
+    <string name="protection_notification_title">Anchor 已開啟</string>
+    <string name="protection_notification_text">正在留意你列出的網站。</string>
+    <string name="intervention_notification_title">Anchor</string>
+    <string name="intervention_notification_text">%1$s 在你的清單上。點一下，和它一起暫停。</string>
+    <string name="turn_off">關閉</string>
+    <string name="restart_notification_title">請把 Anchor 的過濾重新打開</string>
+    <string name="restart_notification_text">Android 在重新啟動後沒有把它打開。點一下以開啟 Anchor。</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Anchor</string>
+    <string name="accessibility_service_description">Anchor reads the address bar in your browser so it can open a pause when you visit a site you chose. It can close that tab or leave the page. It does not read the page, and it does not send what you do anywhere.</string>
+    <string name="protection_channel">Protection</string>
+    <string name="protection_channel_desc">Shows while Anchor is filtering sites you chose.</string>
+    <string name="intervention_channel">Pause</string>
+    <string name="intervention_channel_desc">Appears when you reach a site on your list.</string>
+    <string name="protection_notification_title">Anchor is on</string>
+    <string name="protection_notification_text">Watching the sites you listed.</string>
+    <string name="intervention_notification_title">Anchor</string>
+    <string name="intervention_notification_text">%1$s is on your list. Tap to pause with it.</string>
+    <string name="turn_off">Turn off</string>
+    <string name="restart_notification_title">Turn Anchor’s filter back on</string>
+    <string name="restart_notification_text">Android didn’t start it after restart. Tap to open Anchor.</string>
+</resources>
