@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.jimmyyung.anchor"
+    namespace = "com.developer.anchor"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.jimmyyung.anchor"
+        applicationId = "com.developer.anchor"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
