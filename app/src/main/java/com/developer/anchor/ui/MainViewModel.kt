@@ -41,6 +41,10 @@ class MainViewModel(private val store: AnchorStore) : ViewModel() {
         viewModelScope.launch { store.beginAgain() }
     }
 
+    fun confirmProtectionOff() {
+        viewModelScope.launch { store.confirmProtectionOff() }
+    }
+
     fun noteToday() {
         viewModelScope.launch { store.noteCalendarDay() }
     }

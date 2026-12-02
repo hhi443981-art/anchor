@@ -49,7 +49,8 @@ data class GiveUpOutcome(
  * Neither answer changes the day count. The site stays blocked either way.
  * Yes is not the outcome. It asks once more, and only "Let it pass" reaches
  * the Yes outcome. "Go back" returns to the question.
- * Visiting the site later means turning protection off, which is allowed and still does not change the day.
+ * Visiting the site later means turning protection off. That asks first, separately
+ * from this question, and going ahead starts day 1. The pause itself still does not change the day.
  */
 fun giveUpOutcome(choice: GiveUpChoice): GiveUpOutcome = when (choice) {
     GiveUpChoice.Yes -> GiveUpOutcome(

@@ -94,4 +94,38 @@ class LanguageTest {
             }
         }
     }
+
+    @Test
+    fun overlayWarningAndJourneyRestartAreTranslatedAndSeparateFromThePause() {
+        val english = UiText(AppLanguage.English)
+        val chinese = UiText(AppLanguage.TraditionalChinese)
+        assertEquals("The pause will not appear", english.pauseWillNotAppearTitle)
+        assertTrue(english.pauseWillNotAppearBody.contains("Show on top is off"))
+        assertTrue(english.pauseWillNotAppearBody.contains("still block"))
+        assertEquals("暫停不會出現", chinese.pauseWillNotAppearTitle)
+        assertTrue(chinese.pauseWillNotAppearBody.contains("暫停"))
+        assertTrue(chinese.appearOverAppsOffBody.contains("暫停不會出現"))
+        assertNotEquals(english.pauseWillNotAppearBody, chinese.pauseWillNotAppearBody)
+
+        assertNotEquals(Copy.GIVE_UP, english.endJourneyTitle)
+        assertNotEquals("你準備好放下了嗎？", chinese.endJourneyTitle)
+        assertNotEquals(english.yes, english.endJourneyConfirm)
+        assertNotEquals(english.no, english.endJourneyKeep)
+        assertNotEquals(chinese.yes, chinese.endJourneyConfirm)
+        assertNotEquals(chinese.no, chinese.endJourneyKeep)
+        assertTrue(english.endJourneyBody("quiet evenings").contains("day 1"))
+        assertTrue(english.endJourneyBody("quiet evenings").contains("does not change"))
+        assertTrue(chinese.endJourneyBody("quiet evenings").contains("第 1 天"))
+        assertTrue(chinese.endJourneyKeep.contains("保護"))
+        assertEquals(Copy.GIVE_UP, english.giveUp)
+        assertEquals(Copy.KEEP_CLOSED, english.keepClosed)
+        assertEquals("是", chinese.yes)
+        assertEquals("否", chinese.no)
+
+        assertEquals("Anchor is up to date.", english.upToDate)
+        assertEquals("Anchor 已是最新版本。", chinese.upToDate)
+        assertTrue(english.updateCheckFailed.contains("stays as it is"))
+        assertTrue(chinese.noReleaseYet.contains("維持現狀"))
+        assertNotEquals(english.updatesBody, chinese.updatesBody)
+    }
 }

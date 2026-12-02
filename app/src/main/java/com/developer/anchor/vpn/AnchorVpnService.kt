@@ -59,14 +59,20 @@ class AnchorVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         AnchorNotifications.ensure(this)
-        val stop = PendingIntent.getService(
+        val turnOff = PendingIntent.getActivity(
             this,
-            1,
-            Intent(this, AnchorVpnService::class.java).setAction(ACTION_STOP),
+            5,
+            Intent(this, MainActivity::class.java)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                )
+                .putExtra(MainActivity.EXTRA_CONFIRM_PROTECTION_OFF, true),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        stopAction = stop
-        val notification = AnchorNotifications.protection(this, stop)
+        stopAction = turnOff
+        val notification = AnchorNotifications.protection(this, turnOff)
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(AnchorNotifications.PROTECTION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {

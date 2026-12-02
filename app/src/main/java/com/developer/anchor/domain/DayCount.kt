@@ -30,8 +30,10 @@ enum class DayTouch {
 }
 
 /**
- * Yes, No, and turning protection off leave the stored start date alone.
- * [DayTouch.ConfirmReset] is the only touch that starts day 1 from today.
+ * Yes and No leave the stored start date alone. [DayTouch.ProtectionOff] is an
+ * incidental stop, such as the system turning the filter off, and also leaves
+ * the day alone. The confirmed choice to turn protection off and start again
+ * uses [DayTouch.ConfirmReset], the same touch as starting day 1 from today.
  * [DayTouch.Observe] records a later calendar day so a backward clock cannot
  * display day 1 without that confirmation.
  */

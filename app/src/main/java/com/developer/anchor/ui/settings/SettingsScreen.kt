@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.developer.anchor.data.AnchorSettings
 import com.developer.anchor.data.AnchorStore
 import com.developer.anchor.domain.AppLanguage
+import com.developer.anchor.domain.UpdateStatus
 import com.developer.anchor.ui.AnchorScreen
 import com.developer.anchor.ui.DeviceStatus
 import com.developer.anchor.ui.Muted
@@ -52,6 +53,13 @@ fun SettingsScreen(
     onPrivateDns: () -> Unit,
     onNotifications: () -> Unit,
     onFullScreen: () -> Unit,
+    pauseWillNotAppear: Boolean,
+    updateStatus: UpdateStatus,
+    updateVersion: String?,
+    onCheckUpdate: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
+    onAllowInstalls: () -> Unit,
 ) {
     val text = uiText()
     var goal by rememberSaveable(settings.goalName) { mutableStateOf(settings.goalName) }
@@ -153,9 +161,9 @@ fun SettingsScreen(
             PermissionRow(
                 text.appearOverApps,
                 if (status.overlayOn) text.on else text.off,
-                text.appearOverAppsBody,
+                if (pauseWillNotAppear) text.appearOverAppsOffBody else text.appearOverAppsBody,
                 onOverlay,
-                actionLabel = text.open,
+                actionLabel = if (pauseWillNotAppear) text.allow else text.open,
             )
             PermissionRow(
                 text.notifications,
@@ -181,6 +189,15 @@ fun SettingsScreen(
             Spacer(Modifier.height(8.dp))
             QuietTextButton(text.appInfoAndBattery, onAppDetails)
             Muted(text.batteryBody)
+            Spacer(Modifier.height(22.dp))
+            UpdateSection(
+                status = updateStatus,
+                version = updateVersion,
+                onCheck = onCheckUpdate,
+                onDownload = onDownloadUpdate,
+                onInstall = onInstallUpdate,
+                onAllowInstalls = onAllowInstalls,
+            )
             Spacer(Modifier.height(18.dp))
             Text(text.dayCount, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(6.dp))
@@ -207,6 +224,48 @@ fun SettingsScreen(
                 TextButton(onClick = { confirmReset = false }) { Text(text.keepMyDays) }
             },
         )
+    }
+}
+
+@Composable
+private fun UpdateSection(
+    status: UpdateStatus,
+    version: String?,
+    onCheck: () -> Unit,
+    onDownload: () -> Unit,
+    onInstall: () -> Unit,
+    onAllowInstalls: () -> Unit,
+) {
+    val text = uiText()
+    val busy = status == UpdateStatus.Checking || status == UpdateStatus.Downloading
+    Text(text.updates, style = MaterialTheme.typography.titleMedium)
+    Spacer(Modifier.height(6.dp))
+    Muted(text.updatesBody)
+    Spacer(Modifier.height(8.dp))
+    val message = when (status) {
+        UpdateStatus.Checking -> text.checkingForUpdate
+        UpdateStatus.Downloading -> text.downloadingUpdate
+        UpdateStatus.UpToDate -> text.upToDate
+        UpdateStatus.UpdateAvailable, UpdateStatus.ReadyToInstall -> {
+            version?.let(text::updateAvailable) ?: text.updateAvailable("")
+        }
+        UpdateStatus.NeedsInstallPermission -> text.allowInstallsBody
+        UpdateStatus.HandedToInstaller -> text.installHandedOff
+        UpdateStatus.NoRelease -> text.noReleaseYet
+        UpdateStatus.CheckFailed -> text.updateCheckFailed
+        UpdateStatus.DownloadFailed -> text.updateDownloadFailed
+        UpdateStatus.NotInstallable -> text.updateNotInstallable
+        UpdateStatus.InstallFailed -> text.updateInstallFailed
+        UpdateStatus.Idle -> null
+    }
+    if (message != null) Muted(message)
+    if (!busy) QuietTextButton(text.checkForUpdate, onCheck)
+    if (status == UpdateStatus.UpdateAvailable || status == UpdateStatus.ReadyToInstall) {
+        QuietTextButton(text.downloadAndInstall, onDownload)
+    }
+    if (status == UpdateStatus.NeedsInstallPermission) {
+        QuietTextButton(text.allowInstalls, onAllowInstalls)
+        QuietTextButton(text.installUpdate, onInstall)
     }
 }
 

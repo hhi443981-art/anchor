@@ -72,9 +72,11 @@ Some phones hide the service under **Installed apps** or **Downloaded apps** on 
 
 Android does not let a background app open a window on its own. **Display over other apps** is the documented exception: once you grant it, Anchor is allowed to open the pause on top of the browser.
 
+When that permission is missing, Anchor opens this screen for you:
+
 **Settings → Apps → Special app access → Display over other apps → Anchor.**
 
-The in-app **Allow** button opens that screen.
+You can decline, or turn it off later. Anchor does not open that screen again until the next time you open the app. If it stays off, the home screen says the pause will not appear. Listed sites can still be blocked. **Allow** opens the same screen again. When the permission is on, the notice goes away and the pause can appear.
 
 ### 3. DNS filter (local VPN)
 
@@ -86,7 +88,7 @@ This is a local `VpnService`, not a remote VPN. The tunnel's own addresses are `
 - Every other lookup is forwarded to 1.1.1.1, then 8.8.8.8. If 1.1.1.1 times out or returns SERVFAIL or another unusable reply, Anchor asks 8.8.8.8.
 - Other traffic stays on the normal network. Both address families stay allowed, so IPv6 still uses that network when the tunnel has no IPv6 address. If the filter stops, the phone uses its normal connection again. This is a local filter, and it does not send your traffic to a server.
 
-If a phone rejects the IPv6 address, Anchor still answers IPv4, and IPv6 keeps using the normal network. That fallback has not been tried on a device in this environment. What still needs a phone: protection on, a site that is not on the list loads, a listed site shows the pause and does not load, WhatsApp still sends, and turning protection off restores browsing. Also check a network where 1.1.1.1 does not answer.
+If a phone rejects the IPv6 address, Anchor still answers IPv4, and IPv6 keeps using the normal network. That fallback has not been tried on a device in this environment. What still needs a phone: protection on, a site that is not on the list loads, a listed site shows the pause and does not load, WhatsApp still sends, and turning protection off, after the confirmation, restores browsing and starts day 1. Also check a network where 1.1.1.1 does not answer.
 
 Two honest limits:
 
@@ -115,9 +117,11 @@ This restart path was not run on a phone here. What still needs a device: a real
 
 Day 1 is the calendar day you name the goal, in the phone's time zone. The next calendar day is day 2. The count does not go backward. If the phone's clock is set backward, the day on screen stays at the latest day already counted. It does not fall back to day 1. The stored start date stays where it is.
 
-A pause does not change it. Yes does not change it. Letting it pass does not change it. Going back does not change it. No does not change it. Turning protection off does not change it.
+A pause does not change it. Yes does not change it. Letting it pass does not change it. Going back does not change it. No does not change it.
 
-The only reset is **Settings → Start day 1 from today**, and only after you confirm. Today becomes day 1. The days already counted are not described as a failure.
+Turning protection off asks first. The question is about letting this journey go and starting again. It is separate from the pause. If you keep protection on, the day does not change and listed sites stay blocked. If you go ahead, today becomes day 1, the same reset as **Settings → Start day 1 from today**, and protection turns off. If Android itself turns the filter off, the day stays where it is. The restart happens when you confirm it in Anchor.
+
+**Settings → Start day 1 from today** still asks before it resets. It does not turn protection off by itself. The days already counted are not described as a failure.
 
 ## The pause, in order
 
@@ -153,7 +157,7 @@ No is unchanged.
 | What you see | "You let it pass." The day line is still the same day. The site stays closed. | **Are you ready to give up?** again. | "Not yet. That is all right." The day count does not change, and the site stays closed. |
 | Day count | Unchanged | Unchanged | Unchanged |
 | Site | Stays blocked while protection is on | Stays blocked while protection is on | Stays blocked while protection is on |
-| If you still want the site | Leave protection on, and the site stays unresolved. | Going back does not open it. | Turn protection off on the home screen. That is allowed. The day stays the same. Then the site can open. |
+| If you still want the site | Leave protection on, and the site stays unresolved. | Going back does not open it. | Turn protection off on the home screen. Anchor asks first. Going ahead starts day 1 again and listed sites can open. Keeping protection on leaves the day unchanged and the site blocked. |
 
 **Done** after Let it pass closes the pause. If Anchor opened it from the browser, it tries to leave that page first: close the tab, or replace the address with a blank page, or step back. It tries again when the pause closes. If the address bar still shows a listed site, the pause opens again. The words stay "The site stays closed."
 
@@ -171,7 +175,7 @@ What still needs a phone, and what remains limited:
 - A browser's own secure DNS, and Android Private DNS, can still load the page. Anchor does not intercept encrypted DNS. The pause and the leave attempt are the enforcement for that case. They need browser access and "Appear over other apps."
 - None of this was run on an emulator or a phone. There is no `androidTest` tree in this project.
 
-Turning protection off stops the DNS filter. The accessibility service stays enabled in system settings, but Anchor ignores the address bar until you turn protection on again.
+Turning protection off stops the DNS filter. The app asks first. Going ahead also starts day 1 from today. Keeping protection on leaves the filter running. The accessibility service stays enabled in system settings, but Anchor ignores the address bar until you turn protection on again.
 
 ## Settings
 
@@ -179,13 +183,24 @@ Turning protection off stops the DNS filter. The accessibility service stays ena
 - **Goal name.** Renaming does not move the day count.
 - **Sites.** Add, edit, or remove. A domain or a pasted link both work. `www.` is stored as the bare domain, so `reddit.com` also matches `www.reddit.com` and other subdomains. The list is saved on the device.
 - **Puzzle.** On or off. On by default.
-- **Start day 1 from today.** The only way to move the count back to day 1. You confirm it first.
+- **Start day 1 from today.** Moves the count back to day 1 after you confirm. It does not turn protection off. Turning protection off on the home screen asks first, and going ahead uses this same reset.
+- **Updates.** Checks the public GitHub releases for a newer version. Nothing is installed unless you choose it.
 
 ## Browsers the address bar watches
 
 Chrome, Firefox, Samsung Internet, Edge, Brave, Opera, DuckDuckGo, Vivaldi, Kiwi, the stock Android browser, and a few others in the same list, including nightly and regional builds of those browsers. Apps that are not in that list are still covered by the DNS filter when they use the phone's normal DNS. Anchor does not read other apps.
 
 The address bar watch includes views the browser has marked as not important for accessibility, and it looks at the browser's windows rather than only the single active root. It does not recycle accessibility nodes, which current Android can crash on. Whether a given phone's address bar is actually found still has to be checked on that phone. The service is present and the unit tests cover host matching, but there is no device in this environment to prove Chrome, Firefox, or the others expose the bar.
+
+## Updates
+
+In **Settings**, **Check for an update** reads the public releases for https://github.com/hhi443981-art/anchor. The check uses the public releases API and does not send a token. Settings also checks once when you open it.
+
+If a newer release has an APK, you can download it. Android then asks to install it. You may need to allow installs from Anchor. If you decline, nothing is installed. If this install is already up to date, Anchor says so. If there is no release, or GitHub cannot be reached, Anchor says so and stays as it is.
+
+For that check to find a version, publish a GitHub Release on that repository and attach the APK. Tag it `v` plus the version name, for example `v1.0.1`, and name the file `anchor-<versionName>-<versionCode>.apk`, for example `anchor-1.0.1-2.apk`. The versionCode has to be higher than the installed one. The application id stays `com.developer.anchor`, and the APK has to be signed with the same key as the installed app, or Android will not replace it. A replacement keeps the list, the goal, and the day count.
+
+Anchor only downloads an APK from that repository's release address. It does not install a file from another address.
 
 ## Privacy
 

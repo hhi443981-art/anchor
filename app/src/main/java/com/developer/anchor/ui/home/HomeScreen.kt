@@ -37,8 +37,9 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenSites: () -> Unit,
     onPractice: () -> Unit,
+    pauseWillNotAppear: Boolean,
     onStartProtection: () -> Unit,
-    onStopProtection: () -> Unit,
+    onRequestProtectionOff: () -> Unit,
     onAccessibility: () -> Unit,
     onOverlay: () -> Unit,
     onAppDetails: () -> Unit,
@@ -96,7 +97,7 @@ fun HomeScreen(
                         Switch(
                             checked = protectionOn,
                             onCheckedChange = { want ->
-                                if (want) onStartProtection() else onStopProtection()
+                                if (want) onStartProtection() else onRequestProtectionOff()
                             },
                         )
                     }
@@ -110,7 +111,22 @@ fun HomeScreen(
                     }
                 }
             }
-            if (!status.accessibilityOn || !status.overlayOn || !status.notificationsOn || !status.privateDnsOff) {
+            if (pauseWillNotAppear) {
+                Spacer(Modifier.height(16.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(text.pauseWillNotAppearTitle, style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(4.dp))
+                        Text(text.pauseWillNotAppearBody, style = MaterialTheme.typography.bodyMedium)
+                        QuietTextButton(text.allow, onOverlay)
+                    }
+                }
+            }
+            if (!status.accessibilityOn || !status.notificationsOn || !status.privateDnsOff) {
                 Spacer(Modifier.height(16.dp))
                 Text(text.soPauseCanAppear, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
@@ -123,14 +139,6 @@ fun HomeScreen(
                     onAction = onAppDetails,
                     second = text.accessibility,
                     onSecond = onAccessibility,
-                )
-            }
-            if (!status.overlayOn) {
-                SetupNote(
-                    title = text.appearOverOtherApps,
-                    body = text.appearOverBody,
-                    action = text.allow,
-                    onAction = onOverlay,
                 )
             }
             if (!status.notificationsOn) {

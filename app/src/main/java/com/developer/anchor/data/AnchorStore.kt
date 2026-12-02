@@ -66,6 +66,21 @@ class AnchorStore(private val context: Context) {
     }
 
     /**
+     * The user confirmed turning protection off. Today becomes day 1, the same
+     * reset as [beginAgain], and the filter is marked off so it does not return
+     * after a reboot. Cancelling never calls this.
+     */
+    suspend fun confirmProtectionOff(today: Long = LocalDate.now().toEpochDay()) {
+        bootPrefs.edit().putBoolean(BOOT_PROTECTION, false).commit()
+        context.anchorDataStore.edit { prefs ->
+            val next = applyDayTouch(prefs.toDayRecord(), today, DayTouch.ConfirmReset)
+            prefs[Keys.start] = next.startEpochDay
+            prefs[Keys.seen] = next.seenEpochDay
+            prefs[Keys.protection] = false
+        }
+    }
+
+    /**
      * Records today when it is the start day or a later one.
      * A clock set backward does not move the start date and does not erase a day
      * that was already counted. Yes, No, and protection do not call this.
