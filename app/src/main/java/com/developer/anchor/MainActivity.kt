@@ -11,14 +11,24 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.developer.anchor.domain.UpdateStatus
+import com.developer.anchor.domain.overlayGuidance
+import com.developer.anchor.update.UpdateClient
+import com.developer.anchor.update.UpdateUi
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.developer.anchor.locale.AppLocale
@@ -43,12 +53,20 @@ import com.developer.anchor.vpn.VpnRuntime
 import com.developer.anchor.vpn.shouldRestoreProtection
 
 class MainActivity : ComponentActivity() {
+    private val confirmProtectionOff = mutableStateOf(false)
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState?.getBoolean(STATE_CONFIRM_PROTECTION_OFF) == true ||
+            intent.getBooleanExtra(EXTRA_CONFIRM_PROTECTION_OFF, false)
+        ) {
+            intent.removeExtra(EXTRA_CONFIRM_PROTECTION_OFF)
+            confirmProtectionOff.value = true
+        }
         enableEdgeToEdge()
         val store = (application as AnchorApp).store
         setContent {
@@ -64,6 +82,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_CONFIRM_PROTECTION_OFF, false)) {
+            intent.removeExtra(EXTRA_CONFIRM_PROTECTION_OFF)
+            confirmProtectionOff.value = true
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_CONFIRM_PROTECTION_OFF, confirmProtectionOff.value)
+    }
+
     @Composable
     private fun AnchorRoot(viewModel: MainViewModel) {
         val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -72,6 +104,7 @@ class MainActivity : ComponentActivity() {
         var route by rememberSaveable { mutableStateOf(ROUTE_HOME) }
         var sitesReturn by rememberSaveable { mutableStateOf(ROUTE_HOME) }
         var resumeTick by rememberSaveable { mutableIntStateOf(0) }
+        val showJourneyEnd = confirmProtectionOff.value
         val status = androidx.compose.runtime.remember(resumeTick) { readDeviceStatus(this) }
 
         androidx.compose.runtime.DisposableEffect(Unit) {
@@ -106,6 +139,34 @@ class MainActivity : ComponentActivity() {
         if (!current.onboardingComplete) {
             OnboardingScreen(onBegin = viewModel::begin)
             return
+        }
+
+        var overlayPrompted by rememberSaveable { mutableStateOf(false) }
+        val overlay = overlayGuidance(
+            granted = status.overlayOn,
+            promptedThisVisit = overlayPrompted,
+        )
+        val updateClient = remember { UpdateClient(applicationContext) }
+        var updateUi by remember { mutableStateOf(UpdateUi()) }
+        val scope = rememberCoroutineScope()
+
+        LaunchedEffect(status.overlayOn, overlayPrompted, showJourneyEnd) {
+            if (showJourneyEnd) return@LaunchedEffect
+            if (overlay.openSystemScreen) {
+                overlayPrompted = true
+                try {
+                    openOverlaySettings(this@MainActivity)
+                } catch (_: Exception) {
+                    // The notice stays, and Allow opens the same screen.
+                }
+            }
+        }
+
+        LaunchedEffect(route) {
+            if (route == ROUTE_SETTINGS && updateUi.status == UpdateStatus.Idle) {
+                updateUi = UpdateUi(status = UpdateStatus.Checking)
+                updateUi = updateClient.check()
+            }
         }
 
         LaunchedEffect(Unit) {
@@ -149,6 +210,41 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onFullScreen = { openFullScreenIntentSettings(this) },
+                pauseWillNotAppear = overlay.pauseWillNotAppear,
+                updateStatus = updateUi.status,
+                updateVersion = updateUi.versionLabel,
+                onCheckUpdate = {
+                    val busy = updateUi.status == UpdateStatus.Checking ||
+                        updateUi.status == UpdateStatus.Downloading
+                    if (!busy) {
+                        updateUi = UpdateUi(status = UpdateStatus.Checking)
+                        scope.launch { updateUi = updateClient.check() }
+                    }
+                },
+                onDownloadUpdate = {
+                    if (updateUi.status != UpdateStatus.Downloading) {
+                        val offer = updateUi
+                        updateUi = offer.copy(status = UpdateStatus.Downloading)
+                        scope.launch {
+                            val result = updateClient.download(offer)
+                            updateUi = if (result.status == UpdateStatus.ReadyToInstall) {
+                                updateClient.launchInstaller(this@MainActivity, result)
+                            } else {
+                                result
+                            }
+                            if (updateUi.status == UpdateStatus.NeedsInstallPermission) {
+                                updateClient.openUnknownSources(this@MainActivity)
+                            }
+                        }
+                    }
+                },
+                onInstallUpdate = {
+                    updateUi = updateClient.launchInstaller(this@MainActivity, updateUi)
+                    if (updateUi.status == UpdateStatus.NeedsInstallPermission) {
+                        updateClient.openUnknownSources(this@MainActivity)
+                    }
+                },
+                onAllowInstalls = { updateClient.openUnknownSources(this) },
             )
             ROUTE_SITES -> SitesScreen(
                 sites = current.sites,
@@ -168,11 +264,12 @@ class MainActivity : ComponentActivity() {
                     route = ROUTE_SITES
                 },
                 onPractice = { startPractice(current.sites.firstOrNull().orEmpty()) },
+                pauseWillNotAppear = overlay.pauseWillNotAppear,
                 onStartProtection = {
                     val prepare = VpnService.prepare(this)
                     if (prepare != null) vpnConsent.launch(prepare) else startVpn()
                 },
-                onStopProtection = { stopVpn() },
+                onRequestProtectionOff = { confirmProtectionOff.value = true },
                 onAccessibility = { openAccessibilitySettings(this) },
                 onOverlay = { openOverlaySettings(this) },
                 onAppDetails = { openAppDetails(this) },
@@ -180,6 +277,29 @@ class MainActivity : ComponentActivity() {
                 onNotifications = {
                     if (Build.VERSION.SDK_INT >= 33) {
                         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+            )
+        }
+
+        if (showJourneyEnd) {
+            val text = uiText()
+            AlertDialog(
+                onDismissRequest = { confirmProtectionOff.value = false },
+                title = { Text(text.endJourneyTitle) },
+                text = { Text(text.endJourneyBody(current.goalName)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmProtectionOff.value = false
+                            viewModel.confirmProtectionOff()
+                            stopVpn()
+                        },
+                    ) { Text(text.endJourneyConfirm) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmProtectionOff.value = false }) {
+                        Text(text.endJourneyKeep)
                     }
                 },
             )
@@ -204,6 +324,8 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        const val EXTRA_CONFIRM_PROTECTION_OFF = "com.developer.anchor.CONFIRM_PROTECTION_OFF"
+        private const val STATE_CONFIRM_PROTECTION_OFF = "confirm_protection_off"
         private const val ROUTE_HOME = "home"
         private const val ROUTE_SETTINGS = "settings"
         private const val ROUTE_SITES = "sites"

@@ -58,8 +58,8 @@ class UiText(val language: AppLanguage) {
         "你的天數不會改變，網站也保持關閉。",
     )
     val turnProtectionOffHint get() = t(
-        "If you still want to open it, turn protection off on the home screen. That is allowed. The day stays the same.",
-        "如果你仍想打開它，可以在主畫面關閉保護。這是允許的。天數維持不變。",
+        "If you still want to open it, turn protection off on the home screen. Anchor asks first. Going ahead starts this journey again at day 1.",
+        "如果你仍想打開它，可以在主畫面關閉保護。Anchor 會先詢問。若你繼續，這段旅程會從第 1 天重新開始。",
     )
     val practiceNotCounted get() = t(
         "This was practice, so nothing was counted.",
@@ -131,8 +131,8 @@ class UiText(val language: AppLanguage) {
         "Anchor 可以介入，你列出的名稱不會經由手機的 DNS 解析。",
     )
     val protectionOffBody get() = t(
-        "Protection is off. Listed sites open as usual. The day count stays as it is.",
-        "保護已關閉。列出的網站會照常打開。天數維持原樣。",
+        "Protection is off. Listed sites open as usual.",
+        "保護已關閉。列出的網站會照常打開。",
     )
     val soPauseCanAppear get() = t("So the pause can appear", "讓暫停可以出現")
     val browserAccess get() = t("Browser access", "瀏覽器存取")
@@ -146,6 +146,11 @@ class UiText(val language: AppLanguage) {
     val appearOverBody get() = t(
         "This lets the pause open on top of the browser. Android allows that only after you grant it.",
         "這讓暫停可以開在瀏覽器上面。Android 只在你允許之後才會這樣做。",
+    )
+    val pauseWillNotAppearTitle get() = t("The pause will not appear", "暫停不會出現")
+    val pauseWillNotAppearBody get() = t(
+        "Show on top is off. Anchor can still block listed sites. The pause window needs permission to appear over other apps. You can allow that whenever you want.",
+        "「顯示在其他應用程式上層」目前是關閉的。Anchor 仍可以封鎖列出的網站。暫停視窗需要出現在其他應用程式上層的權限。你可以在想允許的時候再開啟。",
     )
     val notifications get() = t("Notifications", "通知")
     val notificationsHomeBody get() = t(
@@ -230,6 +235,10 @@ class UiText(val language: AppLanguage) {
         "Needed so the pause can cover the browser",
         "需要它，暫停才能蓋住瀏覽器",
     )
+    val appearOverAppsOffBody get() = t(
+        "This is off, so the pause will not appear. Listed sites can still be blocked.",
+        "這是關閉的，所以暫停不會出現。列出的網站仍可以被封鎖。",
+    )
     val notificationsSettingsBody get() = t(
         "A tap still opens the pause if the screen cannot",
         "如果畫面打不開，點一下通知仍會打開暫停",
@@ -251,9 +260,18 @@ class UiText(val language: AppLanguage) {
     )
     val dayCount get() = t("Day count", "天數")
     val dayCountBody get() = t(
-        "The count moves forward with the calendar. A pause does not change it. Starting day 1 from today is the only reset, and you confirm it here.",
-        "天數跟著日曆往前走。一段暫停不會改變它。從今天開始第 1 天是唯一的重設，而且你要在這裡確認。",
+        "The count moves forward with the calendar. A pause does not change it. Turning protection off on the home screen asks first, and going ahead starts day 1 from today. Starting day 1 from today here is the same reset, and you confirm it.",
+        "天數跟著日曆往前走。一段暫停不會改變它。在主畫面關閉保護時會先詢問，若你繼續，就會從今天開始第 1 天。在這裡從今天開始第 1 天也是同樣的重設，而且你要先確認。",
     )
+    val endJourneyTitle get() = t("Start this journey again?", "要讓這段旅程重新開始嗎？")
+
+    fun endJourneyBody(goal: String) = t(
+        "Turning protection off lets this journey go and starts it again. Today becomes day 1 of $goal. Listed sites can open again. If you keep protection on, the day does not change and listed sites stay blocked.",
+        "關閉保護會讓這段旅程告一段落，並重新開始。今天會成為「$goal」的第 1 天。列出的網站可以再次打開。若保持保護開啟，天數不會改變，列出的網站也繼續被封鎖。",
+    )
+
+    val endJourneyConfirm get() = t("Begin again at day 1", "從第 1 天重新開始")
+    val endJourneyKeep get() = t("Keep protection on", "保持保護開啟")
     val startDay1FromToday get() = t("Start day 1 from today", "從今天開始第 1 天")
     val settingsDisclaimer get() = t(
         "Anchor is not a medical device, and it is not treatment.",
@@ -272,6 +290,54 @@ class UiText(val language: AppLanguage) {
     val languageBody get() = t(
         "Choose English or 繁體中文. Anchor saves the choice on this phone and uses it even when the system language is different.",
         "選擇 English 或繁體中文。Anchor 會把這個選擇存在這支手機上，即使系統語言不同也使用它。",
+    )
+
+    val updates get() = t("Updates", "更新")
+    val updatesBody get() = t(
+        "Anchor can look on its public releases for a newer version. Nothing is installed unless you choose it.",
+        "Anchor 可以在公開的版本頁查看有沒有較新的版本。除非你選擇，否則不會安裝任何東西。",
+    )
+    val checkForUpdate get() = t("Check for an update", "檢查更新")
+    val checkingForUpdate get() = t("Checking…", "正在檢查…")
+    val upToDate get() = t("Anchor is up to date.", "Anchor 已是最新版本。")
+
+    fun updateAvailable(version: String) = if (version.isBlank()) {
+        t("A newer version is available.", "有較新的版本可用。")
+    } else {
+        t("A newer version is available ($version).", "有較新的版本可用（$version）。")
+    }
+
+    val downloadAndInstall get() = t("Download and install", "下載並安裝")
+    val downloadingUpdate get() = t("Downloading…", "正在下載…")
+    val installHandedOff get() = t(
+        "Android is asking to install it. If you decline, nothing changes.",
+        "Android 正在詢問是否安裝。如果你拒絕，不會有任何改變。",
+    )
+    val allowInstalls get() = t("Allow installs from Anchor", "允許從 Anchor 安裝")
+    val allowInstallsBody get() = t(
+        "Android needs permission to install this update. If you decline, Anchor stays as it is.",
+        "Android 需要權限才能安裝這個更新。如果你拒絕，Anchor 會維持現狀。",
+    )
+    val installUpdate get() = t("Install", "安裝")
+    val noReleaseYet get() = t(
+        "No release to install yet. Anchor stays as it is.",
+        "目前還沒有可安裝的版本。Anchor 維持現狀。",
+    )
+    val updateCheckFailed get() = t(
+        "Couldn't check for an update. Anchor stays as it is.",
+        "無法檢查更新。Anchor 維持現狀。",
+    )
+    val updateDownloadFailed get() = t(
+        "Couldn't download the update. Anchor stays as it is.",
+        "無法下載更新。Anchor 維持現狀。",
+    )
+    val updateNotInstallable get() = t(
+        "That release can't replace this install. Anchor stays as it is.",
+        "這個版本無法取代目前的安裝。Anchor 維持現狀。",
+    )
+    val updateInstallFailed get() = t(
+        "Couldn't open the installer. Anchor stays as it is.",
+        "無法打開安裝程式。Anchor 維持現狀。",
     )
 
     val sitesIntro get() = t(
@@ -341,13 +407,19 @@ class UiText(val language: AppLanguage) {
         pauseCatch(listedSiteFallback), urgeQuestion, breatheSlowly, noticeBody, bodyTitle,
         actionPushups, puzzleGuide, beginAgainFrom1, thatsIt, backToAnchor,
         pauses(1), pauses(3), protectionOnBody, protectionOffBody, browserAccessHomeBody,
+        pauseWillNotAppearTitle, pauseWillNotAppearBody, appearOverAppsOffBody,
         vpnNotice(VpnNotice.REVOKED), vpnNotice(VpnNotice.PERMISSION), vpnNotice(VpnNotice.OTHER_VPN),
         tagline, onboardingBody, shownAs(""), goalRenameNote(""), languageTitle, languageBody,
         settingsDisclaimer, onboardingDisclaimer, resetBody("quiet evenings"),
+        endJourneyTitle, endJourneyBody("quiet evenings"), endJourneyConfirm, endJourneyKeep,
         sitesIntro, duplicateSite, hostReject(HostReject.Empty), hostReject(HostReject.NotADomain),
         hostReject(HostReject.IpAddress), hostReject(HostReject.NeedsDomain),
         protectionNotificationTitle, protectionNotificationText,
         interventionNotificationText("example.com"), restartNotificationTitle, restartNotificationText,
         startDay1FromToday, keepMyDays, dayCountBody,
+        updates, updatesBody, checkForUpdate, checkingForUpdate, upToDate, updateAvailable("1.0.1"),
+        downloadAndInstall, downloadingUpdate, installHandedOff, allowInstalls, allowInstallsBody,
+        installUpdate, noReleaseYet, updateCheckFailed, updateDownloadFailed, updateNotInstallable,
+        updateInstallFailed,
     )
 }

@@ -30,6 +30,9 @@ import com.developer.anchor.domain.normalizeHost
 import com.developer.anchor.domain.tapPuzzle
 import com.developer.anchor.domain.textToHost
 import com.developer.anchor.domain.InterventionGate
+import com.developer.anchor.domain.ProtectionOffChoice
+import com.developer.anchor.domain.overlayGuidance
+import com.developer.anchor.domain.protectionOffDecision
 import com.developer.anchor.vpn.DnsDecision
 import com.developer.anchor.vpn.decideDns
 import com.developer.anchor.vpn.anchorTunnelPlan
@@ -78,7 +81,7 @@ class AnchorLogicTest {
     }
 
     @Test
-    fun yesNoAndProtectionOffLeaveTheStartDateAlone() {
+    fun yesNoAndAnIncidentalStopLeaveTheStartDateAlone() {
         val counted = DayRecord(startEpochDay = 100, seenEpochDay = 110)
         listOf(DayTouch.Yes, DayTouch.No, DayTouch.ProtectionOff).forEach { touch ->
             assertEquals(counted, applyDayTouch(counted, today = 111, touch))
@@ -93,6 +96,56 @@ class AnchorLogicTest {
         val held = applyDayTouch(counted, today = 90, DayTouch.Observe)
         assertEquals(counted, held)
         assertEquals(11, dayNumber(held.startEpochDay, 90, held.seenEpochDay))
+    }
+
+    @Test
+    fun cancellingProtectionOffLeavesProtectionOnAndTheDayUnchanged() {
+        val start = DayRecord(startEpochDay = 100, seenEpochDay = 110)
+        val decision = protectionOffDecision(start, today = 120, ProtectionOffChoice.Cancel)
+        assertTrue(decision.protectionStaysOn)
+        assertTrue(decision.sitesStayBlocked)
+        assertEquals(start, decision.day)
+        assertEquals(
+            dayNumber(start.startEpochDay, 120, start.seenEpochDay),
+            dayNumber(decision.day.startEpochDay, 120, decision.day.seenEpochDay),
+        )
+        assertEquals(21, dayNumber(decision.day.startEpochDay, 120, decision.day.seenEpochDay))
+        assertEquals(start, applyDayTouch(start, today = 120, DayTouch.Yes))
+        assertFalse(giveUpOutcome(GiveUpChoice.Yes).dayCountChanges)
+        assertFalse(giveUpOutcome(GiveUpChoice.No).dayCountChanges)
+    }
+
+    @Test
+    fun confirmingProtectionOffTurnsItOffAndRestartsDayOne() {
+        val start = DayRecord(startEpochDay = 100, seenEpochDay = 110)
+        val decision = protectionOffDecision(start, today = 120, ProtectionOffChoice.Confirm)
+        assertFalse(decision.protectionStaysOn)
+        assertFalse(decision.sitesStayBlocked)
+        assertEquals(DayRecord(120, 120), decision.day)
+        assertEquals(1, dayNumber(decision.day.startEpochDay, 120, decision.day.seenEpochDay))
+        assertEquals(start, applyDayTouch(start, today = 120, DayTouch.Yes))
+        assertEquals(start, applyDayTouch(start, today = 120, DayTouch.No))
+        assertEquals(start, applyDayTouch(start, today = 120, DayTouch.ProtectionOff))
+    }
+
+    @Test
+    fun missingOverlayPromptsOnceAndWarnsThatThePauseWillNotAppear() {
+        val first = overlayGuidance(granted = false, promptedThisVisit = false)
+        assertTrue(first.openSystemScreen)
+        assertTrue(first.pauseWillNotAppear)
+        val after = overlayGuidance(granted = false, promptedThisVisit = true)
+        assertFalse(after.openSystemScreen)
+        assertTrue(after.pauseWillNotAppear)
+    }
+
+    @Test
+    fun grantedOverlayDoesNotPromptAndClearsTheWarning() {
+        val fresh = overlayGuidance(granted = true, promptedThisVisit = false)
+        assertFalse(fresh.openSystemScreen)
+        assertFalse(fresh.pauseWillNotAppear)
+        val later = overlayGuidance(granted = true, promptedThisVisit = true)
+        assertFalse(later.openSystemScreen)
+        assertFalse(later.pauseWillNotAppear)
     }
 
     @Test
