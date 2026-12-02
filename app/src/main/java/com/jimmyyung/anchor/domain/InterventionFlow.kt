@@ -4,6 +4,9 @@ object Copy {
     const val PEAK = "This will peak and pass in 5–20 minutes."
     const val FADE = "Most urges fade if they are not fed."
     const val GIVE_UP = "Are you ready to give up?"
+    const val KEEP_CLOSED = "This feeling will peak and pass. Keep the site closed?"
+    const val LET_IT_PASS = "Let it pass"
+    const val GO_BACK = "Go back"
 
     fun dayOf(day: Int, goal: String) = "This is day $day of $goal."
 }
@@ -44,7 +47,9 @@ data class GiveUpOutcome(
 /**
  * "Give up" means give up the urge and leave the site closed.
  * Neither answer changes the day count. The site stays blocked either way.
- * Visiting it later means turning protection off, which is allowed and still does not change the day.
+ * Yes is not the outcome. It asks once more, and only "Let it pass" reaches
+ * the Yes outcome. "Go back" returns to the question.
+ * Visiting the site later means turning protection off, which is allowed and still does not change the day.
  */
 fun giveUpOutcome(choice: GiveUpChoice): GiveUpOutcome = when (choice) {
     GiveUpChoice.Yes -> GiveUpOutcome(
@@ -56,6 +61,64 @@ fun giveUpOutcome(choice: GiveUpChoice): GiveUpOutcome = when (choice) {
         dayCountChanges = false,
         siteStaysBlocked = true,
         headline = "Not yet. That is all right.",
+    )
+}
+
+/** Where the give-up question is. Yes stops on [Confirm] before any outcome. */
+enum class GiveUpPlace {
+    Question,
+    Confirm,
+    Outcome,
+}
+
+data class GiveUpMoment(
+    val place: GiveUpPlace = GiveUpPlace.Question,
+    val choice: GiveUpChoice? = null,
+)
+
+enum class GiveUpReply {
+    Yes,
+    No,
+    LetItPass,
+    GoBack,
+}
+
+data class GiveUpStepResult(
+    val moment: GiveUpMoment,
+    /** True only for "Let it pass". Yes, Go back, and No do not record it. */
+    val recordLetPass: Boolean,
+    val dayCountChanges: Boolean,
+    val siteStaysBlocked: Boolean,
+)
+
+/**
+ * Yes means let the urge pass and keep the site closed. It opens a confirmation,
+ * not the outcome and not a way through to the site.
+ *
+ * "Let it pass" shows the existing Yes outcome. The site stays blocked and the
+ * day count does not change. "Go back" returns to the Yes/No question and does
+ * not record a let-pass. No is unchanged.
+ */
+fun giveUpStep(moment: GiveUpMoment, reply: GiveUpReply): GiveUpStepResult {
+    val next = when (moment.place) {
+        GiveUpPlace.Question -> when (reply) {
+            GiveUpReply.Yes -> GiveUpMoment(place = GiveUpPlace.Confirm)
+            GiveUpReply.No -> GiveUpMoment(place = GiveUpPlace.Outcome, choice = GiveUpChoice.No)
+            GiveUpReply.LetItPass, GiveUpReply.GoBack -> moment
+        }
+        GiveUpPlace.Confirm -> when (reply) {
+            GiveUpReply.LetItPass -> GiveUpMoment(place = GiveUpPlace.Outcome, choice = GiveUpChoice.Yes)
+            GiveUpReply.GoBack -> GiveUpMoment(place = GiveUpPlace.Question)
+            GiveUpReply.Yes, GiveUpReply.No -> moment
+        }
+        GiveUpPlace.Outcome -> moment
+    }
+    val confirmed = moment.place == GiveUpPlace.Confirm && reply == GiveUpReply.LetItPass
+    return GiveUpStepResult(
+        moment = next,
+        recordLetPass = confirmed,
+        dayCountChanges = false,
+        siteStaysBlocked = true,
     )
 }
 

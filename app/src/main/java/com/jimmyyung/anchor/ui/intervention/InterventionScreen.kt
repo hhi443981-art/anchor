@@ -42,14 +42,19 @@ import androidx.compose.ui.unit.sp
 import com.jimmyyung.anchor.data.AnchorSettings
 import com.jimmyyung.anchor.domain.Copy
 import com.jimmyyung.anchor.domain.GiveUpChoice
+import com.jimmyyung.anchor.domain.GiveUpMoment
+import com.jimmyyung.anchor.domain.GiveUpPlace
+import com.jimmyyung.anchor.domain.GiveUpReply
 import com.jimmyyung.anchor.domain.Step
 import com.jimmyyung.anchor.domain.dayNumber
 import com.jimmyyung.anchor.domain.giveUpOutcome
+import com.jimmyyung.anchor.domain.giveUpStep
 import com.jimmyyung.anchor.domain.interventionSteps
 import com.jimmyyung.anchor.ui.AnchorScreen
 import com.jimmyyung.anchor.ui.ChoiceButtons
 import com.jimmyyung.anchor.ui.Muted
 import com.jimmyyung.anchor.ui.PrimaryButton
+import com.jimmyyung.anchor.ui.SecondaryButton
 import java.time.LocalDate
 
 @Composable
@@ -69,22 +74,35 @@ fun InterventionScreen(
     var tileText by rememberSaveable { mutableStateOf((1..9).shuffled().joinToString(",")) }
     var puzzleNext by rememberSaveable { mutableIntStateOf(1) }
     var puzzleNote by rememberSaveable { mutableStateOf("") }
+    var placeName by rememberSaveable { mutableStateOf(GiveUpPlace.Question.name) }
     var choiceName by rememberSaveable { mutableStateOf("") }
     val choice = when (choiceName) {
         GiveUpChoice.Yes.name -> GiveUpChoice.Yes
         GiveUpChoice.No.name -> GiveUpChoice.No
         else -> null
     }
+    val place = runCatching { GiveUpPlace.valueOf(placeName) }.getOrDefault(GiveUpPlace.Question)
+    val moment = GiveUpMoment(place = place, choice = choice)
     val step = steps[index.coerceIn(0, steps.lastIndex)]
     val day = dayNumber(settings.goalStartEpochDay, LocalDate.now().toEpochDay(), settings.seenEpochDay)
     val dayLine = Copy.dayOf(day, settings.goalName)
     val site = host.ifBlank { "a site you listed" }
 
+    fun reply(answer: GiveUpReply) {
+        val result = giveUpStep(moment, answer)
+        placeName = result.moment.place.name
+        choiceName = result.moment.choice?.name.orEmpty()
+        if (result.recordLetPass) onLetPass()
+    }
+
     BackHandler {
-        when {
-            choice != null -> choiceName = ""
-            index > 0 -> index -= 1
-            else -> onClose()
+        when (moment.place) {
+            GiveUpPlace.Outcome -> {
+                placeName = GiveUpPlace.Question.name
+                choiceName = ""
+            }
+            GiveUpPlace.Confirm -> reply(GiveUpReply.GoBack)
+            GiveUpPlace.Question -> if (index > 0) index -= 1 else onClose()
         }
     }
 
@@ -94,7 +112,7 @@ fun InterventionScreen(
             Muted("Practice. Nothing is blocked, and this is not counted.")
             Spacer(Modifier.height(8.dp))
         }
-        if (choice == null) {
+        if (moment.place == GiveUpPlace.Question) {
             Text(
                 "${index + 1} of ${steps.size}",
                 style = MaterialTheme.typography.bodySmall,
@@ -107,10 +125,14 @@ fun InterventionScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            if (choice != null) {
-                Outcome(choice, day, settings.goalName, practice)
-            } else {
-                when (step) {
+            when (moment.place) {
+                GiveUpPlace.Outcome -> {
+                    if (choice != null) Outcome(choice, day, settings.goalName, practice)
+                }
+                GiveUpPlace.Confirm -> {
+                    Text(Copy.KEEP_CLOSED, style = MaterialTheme.typography.headlineLarge)
+                }
+                GiveUpPlace.Question -> when (step) {
                     Step.Pause -> {
                         Text(dayLine, style = MaterialTheme.typography.headlineLarge)
                         Spacer(Modifier.height(16.dp))
@@ -188,17 +210,21 @@ fun InterventionScreen(
             Spacer(Modifier.height(24.dp))
         }
         when {
-            choice == GiveUpChoice.Yes -> PrimaryButton(if (practice) "Done" else "Done", onClose)
-            choice == GiveUpChoice.No -> PrimaryButton("Back to Anchor", onBackToAnchor)
+            moment.place == GiveUpPlace.Outcome && choice == GiveUpChoice.Yes ->
+                PrimaryButton(if (practice) "Done" else "Done", onClose)
+            moment.place == GiveUpPlace.Outcome && choice == GiveUpChoice.No ->
+                PrimaryButton("Back to Anchor", onBackToAnchor)
+            moment.place == GiveUpPlace.Confirm -> {
+                PrimaryButton(Copy.LET_IT_PASS, onClick = { reply(GiveUpReply.LetItPass) })
+                Spacer(Modifier.height(12.dp))
+                SecondaryButton(Copy.GO_BACK, onClick = { reply(GiveUpReply.GoBack) })
+            }
             step == Step.Choice -> {
                 ChoiceButtons(
                     yes = "Yes",
                     no = "No",
-                    onYes = {
-                        choiceName = GiveUpChoice.Yes.name
-                        onLetPass()
-                    },
-                    onNo = { choiceName = GiveUpChoice.No.name },
+                    onYes = { reply(GiveUpReply.Yes) },
+                    onNo = { reply(GiveUpReply.No) },
                 )
             }
             else -> {

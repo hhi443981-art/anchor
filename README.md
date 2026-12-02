@@ -109,7 +109,7 @@ This restart path was not run on a phone here. What still needs a device: a real
 
 Day 1 is the calendar day you name the goal, in the phone's time zone. The next calendar day is day 2. The count does not go backward. If the phone's clock is set backward, the day on screen stays at the latest day already counted. It does not fall back to day 1. The stored start date stays where it is.
 
-A pause does not change it. Yes does not change it. No does not change it. Turning protection off does not change it.
+A pause does not change it. Yes does not change it. Letting it pass does not change it. Going back does not change it. No does not change it. Turning protection off does not change it.
 
 The only reset is **Settings → Start day 1 from today**, and only after you confirm. Today becomes day 1. The days already counted are not described as a failure.
 
@@ -122,7 +122,7 @@ The only reset is **Settings → Start day 1 from today**, and only after you co
 5. The words **This will peak and pass in 5–20 minutes.** Most urges fade if they are not fed.
 6. Things you can do with your body: 50–100 push-ups, squats, or burpees until you are exhausted; a cold shower; a run or a brisk walk outside. Any one is enough.
 7. If the puzzle is on (it is on by default), tap the numbers from 1 to 9. Then the choice. Turn the puzzle off in Settings if you do not want it.
-8. **Are you ready to give up?** That means: are you ready to give up this urge and leave the site closed. Yes and No are the same size.
+8. **Are you ready to give up?** That means: are you ready to give up this urge and leave the site closed. Yes and No are the same size. Yes does not open the site. It asks once more, **This feeling will peak and pass. Keep the site closed?** **Let it pass** continues. **Go back** returns to this question. No goes straight to its outcome.
 
 **Practice the pause** on the home screen walks the same steps without blocking a site and without counting it.
 
@@ -132,15 +132,24 @@ There is no waiting period after a pause. While one pause is on screen, another 
 
 ## Yes and No
 
-| | Yes | No |
-| --- | --- | --- |
-| Meaning | Give up this urge and leave the site closed. | Not ready to give up the urge. |
-| What you see | "You let it pass." The day line is still the same day. The site stays closed. | "Not yet. That is all right." The day count does not change, and the site stays closed. |
-| Day count | Unchanged | Unchanged |
-| Site | Stays blocked while protection is on | Stays blocked while protection is on |
-| If you still want the site | Leave protection on, and the site stays unresolved. | Turn protection off on the home screen. That is allowed. The day stays the same. Then the site can open. |
+Yes still means letting the urge pass and keeping the site closed. It is not a path that opens the site.
 
-**Done** after Yes closes the pause. If Anchor opened it from the browser, it tries to leave that page first: close the tab, or replace the address with a blank page, or step back. It tries again when the pause closes. If the address bar still shows a listed site, the pause opens again. The words stay "The site stays closed."
+After Yes, before the outcome, Anchor asks: **This feeling will peak and pass. Keep the site closed?**
+
+- **Let it pass** shows the existing outcome: "You let it pass." The site stays blocked. The day count does not change.
+- **Go back** returns to **Are you ready to give up?** The day count does not change, and the site stays blocked.
+
+No is unchanged.
+
+| | Let it pass | Go back | No |
+| --- | --- | --- | --- |
+| Meaning | Give up this urge and leave the site closed. | Return to the question. | Not ready to give up the urge. |
+| What you see | "You let it pass." The day line is still the same day. The site stays closed. | **Are you ready to give up?** again. | "Not yet. That is all right." The day count does not change, and the site stays closed. |
+| Day count | Unchanged | Unchanged | Unchanged |
+| Site | Stays blocked while protection is on | Stays blocked while protection is on | Stays blocked while protection is on |
+| If you still want the site | Leave protection on, and the site stays unresolved. | Going back does not open it. | Turn protection off on the home screen. That is allowed. The day stays the same. Then the site can open. |
+
+**Done** after Let it pass closes the pause. If Anchor opened it from the browser, it tries to leave that page first: close the tab, or replace the address with a blank page, or step back. It tries again when the pause closes. If the address bar still shows a listed site, the pause opens again. The words stay "The site stays closed."
 
 **Back to Anchor** after No opens the home screen, where the protection switch is. The same leave attempt runs.
 

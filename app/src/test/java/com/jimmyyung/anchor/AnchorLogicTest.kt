@@ -5,6 +5,9 @@ import com.jimmyyung.anchor.domain.Copy
 import com.jimmyyung.anchor.domain.DayRecord
 import com.jimmyyung.anchor.domain.DayTouch
 import com.jimmyyung.anchor.domain.GiveUpChoice
+import com.jimmyyung.anchor.domain.GiveUpMoment
+import com.jimmyyung.anchor.domain.GiveUpPlace
+import com.jimmyyung.anchor.domain.GiveUpReply
 import com.jimmyyung.anchor.domain.HostParse
 import com.jimmyyung.anchor.domain.LeaveStep
 import com.jimmyyung.anchor.domain.PuzzleBoard
@@ -15,6 +18,7 @@ import com.jimmyyung.anchor.domain.dayNumber
 import com.jimmyyung.anchor.domain.decodeSites
 import com.jimmyyung.anchor.domain.encodeSites
 import com.jimmyyung.anchor.domain.giveUpOutcome
+import com.jimmyyung.anchor.domain.giveUpStep
 import com.jimmyyung.anchor.domain.hostMatches
 import com.jimmyyung.anchor.domain.interventionSteps
 import com.jimmyyung.anchor.domain.isCloseTabControl
@@ -164,7 +168,73 @@ class AnchorLogicTest {
         assertEquals("This will peak and pass in 5–20 minutes.", Copy.PEAK)
         assertEquals("Most urges fade if they are not fed.", Copy.FADE)
         assertEquals("Are you ready to give up?", Copy.GIVE_UP)
+        assertEquals("This feeling will peak and pass. Keep the site closed?", Copy.KEEP_CLOSED)
+        assertEquals("Let it pass", Copy.LET_IT_PASS)
+        assertEquals("Go back", Copy.GO_BACK)
         assertEquals("This is day 4 of quiet evenings.", Copy.dayOf(4, "quiet evenings"))
+    }
+
+    @Test
+    fun yesThenLetItPassShowsTheExistingOutcomeWithoutMovingTheDay() {
+        val start = DayRecord(startEpochDay = 100, seenEpochDay = 110)
+        val asked = giveUpStep(GiveUpMoment(), GiveUpReply.Yes)
+        assertEquals(GiveUpPlace.Confirm, asked.moment.place)
+        assertNull(asked.moment.choice)
+        assertFalse(asked.recordLetPass)
+        assertFalse(asked.dayCountChanges)
+        assertTrue(asked.siteStaysBlocked)
+        assertEquals(GiveUpPlace.Question, giveUpStep(GiveUpMoment(), GiveUpReply.LetItPass).moment.place)
+        assertFalse(giveUpStep(GiveUpMoment(), GiveUpReply.LetItPass).recordLetPass)
+
+        val passed = giveUpStep(asked.moment, GiveUpReply.LetItPass)
+        assertEquals(GiveUpPlace.Outcome, passed.moment.place)
+        assertEquals(GiveUpChoice.Yes, passed.moment.choice)
+        assertTrue(passed.recordLetPass)
+        assertFalse(passed.dayCountChanges)
+        assertTrue(passed.siteStaysBlocked)
+        val outcome = giveUpOutcome(requireNotNull(passed.moment.choice))
+        assertEquals("You let it pass.", outcome.headline)
+        assertFalse(outcome.dayCountChanges)
+        assertTrue(outcome.siteStaysBlocked)
+        assertEquals(start, applyDayTouch(start, today = 111, DayTouch.Yes))
+        assertEquals(11, dayNumber(start.startEpochDay, start.seenEpochDay, start.seenEpochDay))
+    }
+
+    @Test
+    fun yesThenGoBackReturnsToTheGiveUpQuestion() {
+        val start = DayRecord(startEpochDay = 100, seenEpochDay = 110)
+        val asked = giveUpStep(GiveUpMoment(), GiveUpReply.Yes)
+        val back = giveUpStep(asked.moment, GiveUpReply.GoBack)
+        assertEquals(GiveUpMoment(place = GiveUpPlace.Question), back.moment)
+        assertNull(back.moment.choice)
+        assertFalse(back.recordLetPass)
+        assertFalse(back.dayCountChanges)
+        assertTrue(back.siteStaysBlocked)
+        assertEquals(start, applyDayTouch(start, today = 111, DayTouch.Yes))
+        assertEquals(11, dayNumber(start.startEpochDay, start.seenEpochDay, start.seenEpochDay))
+
+        val again = giveUpStep(back.moment, GiveUpReply.Yes)
+        assertEquals(GiveUpPlace.Confirm, again.moment.place)
+        assertFalse(again.recordLetPass)
+    }
+
+    @Test
+    fun noStillEndsOnTheSameOutcomeWithoutMovingTheDay() {
+        val start = DayRecord(startEpochDay = 100, seenEpochDay = 110)
+        val no = giveUpStep(GiveUpMoment(), GiveUpReply.No)
+        assertEquals(GiveUpMoment(place = GiveUpPlace.Outcome, choice = GiveUpChoice.No), no.moment)
+        assertFalse(no.recordLetPass)
+        assertFalse(no.dayCountChanges)
+        assertTrue(no.siteStaysBlocked)
+        val outcome = giveUpOutcome(GiveUpChoice.No)
+        assertEquals("Not yet. That is all right.", outcome.headline)
+        assertFalse(outcome.dayCountChanges)
+        assertTrue(outcome.siteStaysBlocked)
+        assertEquals(start, applyDayTouch(start, today = 111, DayTouch.No))
+        assertEquals(start, applyDayTouch(start, today = 111, DayTouch.ProtectionOff))
+        val reset = applyDayTouch(start, today = 120, DayTouch.ConfirmReset)
+        assertEquals(DayRecord(120, 120), reset)
+        assertEquals(11, dayNumber(start.startEpochDay, start.seenEpochDay, start.seenEpochDay))
     }
 
     @Test
